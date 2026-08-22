@@ -26,6 +26,11 @@ import {
   TrendingUp,
   ChevronRight,
   Zap,
+  Radio,
+  Sparkles,
+  KeyRound,
+  Bot,
+  ShieldCheck,
 } from 'lucide-react';
 import { type LucideIcon } from 'lucide-react';
 
@@ -38,14 +43,14 @@ const KPI_DEFS: { key: keyof typeof KPIS; label: string; icon: LucideIcon; color
   { key: 'dataSources', label: 'Data Sources', icon: Database, color: 'text-success-400', trend: 'All synced' },
 ];
 
-import { Radio, Sparkles } from 'lucide-react';
-
 export function DashboardPage({
   onScanNfc,
   onSimulateNfc,
+  onSimulateInvestigatorNfc,
 }: {
   onScanNfc?: () => void;
   onSimulateNfc?: () => void;
+  onSimulateInvestigatorNfc?: () => void;
 }) {
   return (
     <div>
@@ -54,6 +59,40 @@ export function DashboardPage({
         subtitle="Cross-domain correlation across telecom, banking and social media signals"
         actions={<DemoBanner />}
       />
+
+      {/* Investigator Quick Access NFC Banner (ATM-Style Auth) */}
+      <div className="mb-4 p-4 rounded-xl bg-gradient-to-r from-amber-950/50 via-[#181102] to-cyan-950/50 border border-amber-500/40 shadow-[0_0_25px_rgba(245,158,11,0.12)] flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5">
+          <div className="relative w-11 h-11 rounded-xl bg-amber-500/15 border border-amber-400/50 flex items-center justify-center text-amber-300 shadow-[0_0_15px_rgba(245,158,11,0.3)] shrink-0">
+            <KeyRound className="w-6 h-6 animate-pulse" />
+            <span className="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-amber-400 animate-ping" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-mono font-bold text-amber-300 uppercase tracking-widest">
+                INVESTIGATOR QUICK ACCESS // NFC CREDENTIAL
+              </span>
+              <span className="text-[10px] bg-amber-500/20 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded font-mono font-semibold">
+                CASE-2841
+              </span>
+            </div>
+            <p className="text-sm font-semibold text-slatey-100 mt-0.5">
+              Instant 2-Factor Authentication & Investigation Workspace Restoration
+            </p>
+            <p className="text-xs text-slatey-400 mt-0.5">
+              Tap physical NFC credential card or simulate tap (DEMO-X7K29 ➔ PIN: 4826) to restore previous case graph position & launch Case Assistant.
+            </p>
+          </div>
+        </div>
+
+        <button
+          onClick={onSimulateInvestigatorNfc}
+          className="btn-primary bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-ink-950 font-bold px-4 py-2.5 text-xs font-mono shadow-[0_0_20px_rgba(245,158,11,0.4)] flex items-center gap-2 shrink-0"
+        >
+          <KeyRound className="w-4 h-4" />
+          Simulate Investigator NFC (Officer Arjun)
+        </button>
+      </div>
 
       {/* Hero Crime Scene NFC Quick Trigger */}
       <div className="mb-6 p-4 rounded-xl bg-gradient-to-r from-cyan-950/60 via-[#0a152e] to-indigo-950/60 border border-cyan-500/40 shadow-[0_0_25px_rgba(6,182,212,0.15)] flex flex-col md:flex-row items-start md:items-center justify-between gap-4">

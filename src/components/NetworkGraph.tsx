@@ -36,6 +36,8 @@ const RISK_FILL: Record<string, string> = {
 interface Props {
   height?: number;
   selectedId?: string;
+  focusNodeId?: string;
+  zoom?: number;
   onSelect?: (id: string) => void;
   filterTypes?: EntityType[];
   showLabels?: boolean;
@@ -45,6 +47,8 @@ interface Props {
 export function NetworkGraph({
   height = 420,
   selectedId,
+  focusNodeId,
+  zoom = 1,
   onSelect,
   filterTypes,
   showLabels = true,
@@ -60,7 +64,23 @@ export function NetworkGraph({
     return { nodes: ns, edges: es };
   }, [filterTypes]);
 
-  const active = hover ?? selectedId;
+  const active = hover ?? selectedId ?? focusNodeId;
+
+  const viewBox = useMemo(() => {
+    if (zoom > 1) {
+      const targetNode = nodes.find(
+        (n) => n.id === focusNodeId || n.id === selectedId || n.id === 'p1'
+      );
+      const cx = targetNode ? targetNode.x : 50;
+      const cy = targetNode ? targetNode.y : 35;
+      const w = 100 / zoom;
+      const h = 100 / zoom;
+      const minX = Math.max(0, Math.min(100 - w, cx - w / 2));
+      const minY = Math.max(0, Math.min(100 - h, cy - h / 2));
+      return `${minX} ${minY} ${w} ${h}`;
+    }
+    return '0 0 100 100';
+  }, [zoom, focusNodeId, selectedId, nodes]);
   const connected = useMemo(() => {
     if (!active) return new Set<string>();
     const s = new Set<string>([active]);
@@ -72,8 +92,8 @@ export function NetworkGraph({
   }, [active, edges]);
 
   return (
-    <div className="relative w-full grid-bg rounded-lg" style={{ height }}>
-      <svg viewBox="0 0 100 100" className="w-full h-full" preserveAspectRatio="xMidYMid meet">
+    <div className="relative w-full grid-bg rounded-lg overflow-hidden transition-all duration-700" style={{ height }}>
+      <svg viewBox={viewBox} className="w-full h-full transition-all duration-700" preserveAspectRatio="xMidYMid meet">
         <defs>
           <filter id="networkGlow" x="-80%" y="-80%" width="260%" height="260%">
             <feGaussianBlur stdDeviation="1.4" result="blur" />

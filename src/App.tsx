@@ -14,13 +14,21 @@ import { ReportsPage } from '@/pages/ReportsPage';
 import { SettingsPage } from '@/pages/SettingsPage';
 import { type CaseRecord } from '@/data/mockData';
 import { NfcInvestigationModal } from '@/components/NfcInvestigationModal';
+import { InvestigatorPinAuthModal } from '@/components/InvestigatorPinAuthModal';
+import { CaseAssistantDrawer } from '@/components/CaseAssistantDrawer';
+import {
+  DEMO_INVESTIGATORS,
+  DEMO_CASES,
+  type DemoInvestigator,
+  type DemoCaseData,
+} from '@/data/investigatorAuthData';
 import {
   isWebNfcSupported,
   processNdefMessage,
   simulateNfcScan,
   type NfcScanResult,
 } from '@/services/nfcService';
-import { Radio } from 'lucide-react';
+import { Radio, KeyRound, Bot } from 'lucide-react';
 
 function App() {
   const [entered, setEntered] = useState(false);
@@ -28,28 +36,89 @@ function App() {
   const [openCase, setOpenCase] = useState<CaseRecord | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   
-  // NFC state
+  // Criminal Evidence NFC state (Metro Card MT-492817)
   const [nfcModalOpen, setNfcModalOpen] = useState(false);
   const [nfcModalMode, setNfcModalMode] = useState<'listening' | 'investigating'>('listening');
   const [activeScanResult, setActiveScanResult] = useState<NfcScanResult | null>(null);
   const [nfcListening, setNfcListening] = useState(false);
 
-  // Trigger real NFC scan with user activation
-  const handleStartRealScan = useCallback(() => {
+  // Investigator Quick Access NFC Authentication State (2FA Token + PIN)
+  const [investigatorAuthModalOpen, setInvestigatorAuthModalOpen] = useState(false);
+  const [investigatorToken, setInvestigatorToken] = useState('DEMO-X7K29');
+  const [investigatorCaseId, setInvestigatorCaseId] = useState('CASE-2841');
+  const [currentInvestigator, setCurrentInvestigator] = useState<DemoInvestigator | null>(null);
+  const [restoredCase, setRestoredCase] = useState<DemoCaseData | null>(null);
+  const [assistantDrawerOpen, setAssistantDrawerOpen] = useState(false);
+
+  // Detect NFC NDEF URL on page load (e.g. /nfc?t=DEMO-X7K29&c=CASE-2841)
+  useEffect(() => {
+    const searchParams = new URLSearchParams(window.location.search);
+    let token = searchParams.get('t');
+    let caseId = searchParams.get('c');
+
+    // Also check hash-based queries (#nfc?t=... or #investigation?t=...)
+    if (!token && window.location.hash.includes('?')) {
+      const hashQuery = window.location.hash.split('?')[1];
+      const hashParams = new URLSearchParams(hashQuery);
+      token = hashParams.get('t');
+      caseId = hashParams.get('c');
+    }
+
+    const isNfcPath = window.location.pathname.toLowerCase().includes('/nfc');
+
+    if (token || isNfcPath) {
+      const resolvedToken = token || 'DEMO-X7K29';
+      const resolvedCaseId = caseId || 'CASE-2841';
+      setInvestigatorToken(resolvedToken);
+      setInvestigatorCaseId(resolvedCaseId);
+      setInvestigatorAuthModalOpen(true);
+      setEntered(true);
+    }
+  }, []);
+
+  // Trigger real Evidence NFC scan with user activation
+  const handleStartRealEvidenceScan = useCallback(() => {
     setActiveScanResult(null);
     setNfcModalMode('listening');
     setNfcModalOpen(true);
   }, []);
 
-  // Trigger fallback simulation
-  const handleTriggerSimulation = useCallback(() => {
+  // Trigger Evidence NFC fallback simulation
+  const handleTriggerEvidenceSimulation = useCallback(() => {
     const res = simulateNfcScan();
     setActiveScanResult(res);
     setNfcModalMode('investigating');
     setNfcModalOpen(true);
   }, []);
 
-  // Background Web NFC passive listener (if permissions were already granted)
+  // Trigger Investigator NFC quick access simulation (Officer Arjun)
+  const handleSimulateInvestigatorNfc = useCallback(() => {
+    setInvestigatorToken('DEMO-X7K29');
+    setInvestigatorCaseId('CASE-2841');
+    setInvestigatorAuthModalOpen(true);
+    setEntered(true);
+  }, []);
+
+  // Handle successful investigator 2FA authentication
+  const handleInvestigatorAuthSuccess = useCallback(
+    (investigator: DemoInvestigator, caseData?: DemoCaseData) => {
+      setCurrentInvestigator(investigator);
+      setRestoredCase(caseData || DEMO_CASES['CASE-2841']);
+      setInvestigatorAuthModalOpen(false);
+      setEntered(true);
+      
+      // Navigate to investigation page
+      go('investigation');
+
+      // Automatically open Case Assistant drawer with restored context
+      setTimeout(() => {
+        setAssistantDrawerOpen(true);
+      }, 400);
+    },
+    [go]
+  );
+
+  // Background Web NFC passive listener for evidence cards
   useEffect(() => {
     if (!isWebNfcSupported()) {
       return;
@@ -75,7 +144,7 @@ function App() {
           setNfcModalOpen(true);
         };
       } catch (err) {
-        console.info('[Web NFC] Background listener requires gesture trigger (normal for Chrome Android):', err);
+        console.info('[Web NFC] Background listener notice:', err);
         if (isMounted) setNfcListening(false);
       }
     };
@@ -93,13 +162,21 @@ function App() {
     go(r);
   };
 
+  const handleLogout = () => {
+    setCurrentInvestigator(null);
+    setRestoredCase(null);
+    setAssistantDrawerOpen(false);
+    setEntered(false);
+  };
+
   const renderPage = () => {
     switch (route) {
       case 'dashboard':
         return (
           <DashboardPage
-            onScanNfc={handleStartRealScan}
-            onSimulateNfc={handleTriggerSimulation}
+            onScanNfc={handleStartRealEvidenceScan}
+            onSimulateNfc={handleTriggerEvidenceSimulation}
+            onSimulateInvestigatorNfc={handleSimulateInvestigatorNfc}
           />
         );
       case 'cases':
@@ -113,8 +190,11 @@ function App() {
       case 'investigation':
         return (
           <InvestigationPage
-            onScanNfc={handleStartRealScan}
-            onSimulateNfc={handleTriggerSimulation}
+            onScanNfc={handleStartRealEvidenceScan}
+            onSimulateNfc={handleTriggerEvidenceSimulation}
+            restoredCase={restoredCase}
+            currentInvestigator={currentInvestigator}
+            onOpenAssistant={() => setAssistantDrawerOpen(true)}
           />
         );
       case 'network':
@@ -134,15 +214,32 @@ function App() {
       default:
         return (
           <DashboardPage
-            onScanNfc={handleStartRealScan}
-            onSimulateNfc={handleTriggerSimulation}
+            onScanNfc={handleStartRealEvidenceScan}
+            onSimulateNfc={handleTriggerEvidenceSimulation}
+            onSimulateInvestigatorNfc={handleSimulateInvestigatorNfc}
           />
         );
     }
   };
 
   if (!entered) {
-    return <LandingPage onEnter={() => setEntered(true)} />;
+    return (
+      <>
+        <LandingPage
+          onEnter={() => setEntered(true)}
+          onSimulateInvestigatorNfc={handleSimulateInvestigatorNfc}
+        />
+        
+        {/* Investigator PIN Auth Modal reachable directly from landing page */}
+        <InvestigatorPinAuthModal
+          isOpen={investigatorAuthModalOpen}
+          token={investigatorToken}
+          caseId={investigatorCaseId}
+          onSuccess={handleInvestigatorAuthSuccess}
+          onCancel={() => setInvestigatorAuthModalOpen(false)}
+        />
+      </>
+    );
   }
 
   return (
@@ -152,9 +249,13 @@ function App() {
         <Topbar
           onNavigate={handleNavigate}
           onSearch={(q) => setSearchQuery(q)}
-          onExit={() => setEntered(false)}
-          onScanNfc={handleStartRealScan}
-          onSimulateNfc={handleTriggerSimulation}
+          onExit={handleLogout}
+          onScanNfc={handleStartRealEvidenceScan}
+          onSimulateNfc={handleTriggerEvidenceSimulation}
+          onSimulateInvestigatorNfc={handleSimulateInvestigatorNfc}
+          onOpenAssistant={() => setAssistantDrawerOpen(true)}
+          currentInvestigator={currentInvestigator}
+          restoredCase={restoredCase}
           nfcActive={nfcListening}
         />
         <main className="flex-1">
@@ -162,24 +263,49 @@ function App() {
         </main>
       </div>
 
-      {/* Floating Mobile Quick NFC Scan Trigger */}
-      <div className="fixed bottom-5 right-5 z-40 md:hidden">
+      {/* Floating Mobile Quick Actions */}
+      <div className="fixed bottom-5 right-5 z-40 flex flex-col gap-2 md:hidden">
         <button
-          onClick={handleStartRealScan}
-          className="flex items-center gap-2 px-4 py-3 rounded-full bg-cyan-500 hover:bg-cyan-400 text-ink-950 font-bold shadow-[0_0_20px_rgba(6,182,212,0.6)]"
+          onClick={handleSimulateInvestigatorNfc}
+          className="flex items-center gap-2 px-4 py-2.5 rounded-full bg-gradient-to-r from-amber-500 to-amber-600 text-ink-950 font-bold text-xs font-mono shadow-[0_0_15px_rgba(245,158,11,0.5)]"
         >
-          <Radio className="w-5 h-5 animate-pulse" />
-          <span>Scan NFC</span>
+          <KeyRound className="w-4 h-4" />
+          <span>Investigator NFC</span>
+        </button>
+
+        <button
+          onClick={handleStartRealEvidenceScan}
+          className="flex items-center gap-2 px-4 py-2.5 rounded-full bg-cyan-500 hover:bg-cyan-400 text-ink-950 font-bold text-xs shadow-[0_0_15px_rgba(6,182,212,0.5)]"
+        >
+          <Radio className="w-4 h-4 animate-pulse" />
+          <span>Scan Evidence</span>
         </button>
       </div>
 
-      {/* Global NFC Investigation Modal & Cinematic Sequence */}
+      {/* Investigator PIN 2FA Authentication Modal */}
+      <InvestigatorPinAuthModal
+        isOpen={investigatorAuthModalOpen}
+        token={investigatorToken}
+        caseId={investigatorCaseId}
+        onSuccess={handleInvestigatorAuthSuccess}
+        onCancel={() => setInvestigatorAuthModalOpen(false)}
+      />
+
+      {/* Global Case Assistant AI Drawer */}
+      <CaseAssistantDrawer
+        isOpen={assistantDrawerOpen}
+        onClose={() => setAssistantDrawerOpen(false)}
+        caseData={restoredCase || DEMO_CASES['CASE-2841']}
+        investigator={currentInvestigator || DEMO_INVESTIGATORS['DEMO-X7K29']}
+      />
+
+      {/* Global Crime Scene NFC Evidence Investigation Modal & Cinematic Sequence */}
       <NfcInvestigationModal
         isOpen={nfcModalOpen}
         onClose={() => setNfcModalOpen(false)}
         initialScanResult={activeScanResult}
         mode={nfcModalMode}
-        onTriggerSimulation={handleTriggerSimulation}
+        onTriggerSimulation={handleTriggerEvidenceSimulation}
       />
     </div>
   );

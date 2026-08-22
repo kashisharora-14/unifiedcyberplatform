@@ -54,8 +54,11 @@ import {
   MapPin,
   Radio,
   Zap,
+  Bot,
 } from 'lucide-react';
 import { type LucideIcon } from 'lucide-react';
+import { RestoredSessionBanner } from '@/components/RestoredSessionBanner';
+import { type DemoCaseData, type DemoInvestigator } from '@/data/investigatorAuthData';
 
 const TABS = ['Overview', 'Entities', 'Network', 'Timeline', 'Transactions', 'Calls', 'Social', 'Locations', 'Alerts'] as const;
 type Tab = (typeof TABS)[number];
@@ -72,27 +75,60 @@ const ENTITY_SUMMARY: { type: EntityType; icon: LucideIcon; count: number }[] = 
 export function InvestigationPage({
   onScanNfc,
   onSimulateNfc,
+  restoredCase,
+  currentInvestigator,
+  onOpenAssistant,
 }: {
   onScanNfc?: () => void;
   onSimulateNfc?: () => void;
+  restoredCase?: DemoCaseData | null;
+  currentInvestigator?: DemoInvestigator | null;
+  onOpenAssistant?: () => void;
 }) {
   const [tab, setTab] = useState<Tab>('Overview');
   const [selectedEntity, setSelectedEntity] = useState<Entity | null>(null);
   const [networkFilter, setNetworkFilter] = useState<EntityType[]>([]);
   const [hideUnrelated, setHideUnrelated] = useState(false);
 
+  const pageTitle = restoredCase
+    ? `${restoredCase.id} — ${restoredCase.title}`
+    : 'Case #0241 — Kidnapping & Cyber Fraud Investigation';
+
+  const pageSubtitle = restoredCase
+    ? `Assigned: ${restoredCase.investigatorName} (${restoredCase.investigatorId}) • Session Resumed at ${restoredCase.lastSession.location}`
+    : 'Physical NFC Evidence & Cross-domain correlation across telecom, banking and social signals';
+
   return (
     <div>
       <PageHeader
-        title="Case #0241 — Kidnapping & Cyber Fraud Investigation"
-        subtitle="Physical NFC Evidence & Cross-domain correlation across telecom, banking and social signals"
+        title={pageTitle}
+        subtitle={pageSubtitle}
         actions={
           <div className="flex items-center gap-2">
             <DemoBanner />
-            <StatusChip status="active" />
+            <StatusChip status={restoredCase?.status || 'active'} />
+            {onOpenAssistant && (
+              <button
+                onClick={onOpenAssistant}
+                className="btn-primary bg-cyan-500 hover:bg-cyan-400 text-ink-950 font-bold px-3 py-1.5 text-xs font-mono flex items-center gap-1.5 shadow-[0_0_12px_rgba(6,182,212,0.3)]"
+              >
+                <Bot className="w-3.5 h-3.5" />
+                Case Assistant
+              </button>
+            )}
           </div>
         }
       />
+
+      {/* Restored Session Banner */}
+      {restoredCase && currentInvestigator && (
+        <RestoredSessionBanner
+          caseData={restoredCase}
+          investigator={currentInvestigator}
+          onOpenAssistant={() => onOpenAssistant?.()}
+          onSelectNode={(nodeId) => setSelectedEntity(entityById(nodeId) ?? null)}
+        />
+      )}
 
       {/* Tabs */}
       <div className="flex items-center gap-1 mb-4 border-b border-ink-700/60 overflow-x-auto">
@@ -175,7 +211,12 @@ export function InvestigationPage({
             >
               Relationship Graph
             </SectionTitle>
-            <NetworkGraph height={460} onSelect={(id) => setSelectedEntity(entityById(id) ?? null)} />
+            <NetworkGraph
+              height={460}
+              focusNodeId={restoredCase?.lastSession?.focusNode}
+              zoom={restoredCase?.lastSession?.zoom}
+              onSelect={(id) => setSelectedEntity(entityById(id) ?? null)}
+            />
             <p className="text-xs text-slatey-500 mt-2">
               Person A → Phone → IMEI → IP → Bank Account. Person A also connects to Person B, a social handle and an additional bank account. Click a node to open the entity profile.
             </p>
@@ -278,6 +319,8 @@ export function InvestigationPage({
           </div>
           <NetworkGraph
             height={560}
+            focusNodeId={restoredCase?.lastSession?.focusNode}
+            zoom={restoredCase?.lastSession?.zoom}
             filterTypes={networkFilter.length ? networkFilter : undefined}
             onSelect={(id) => setSelectedEntity(entityById(id) ?? null)}
           />

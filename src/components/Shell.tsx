@@ -16,8 +16,11 @@ import {
   LogOut,
   Radio,
   Zap,
+  Bot,
+  KeyRound,
   type LucideIcon,
 } from 'lucide-react';
+import { type DemoInvestigator, type DemoCaseData } from '@/data/investigatorAuthData';
 
 export type RouteKey =
   | 'dashboard'
@@ -54,13 +57,13 @@ const NAV: NavItem[] = [
 
 export function useRoute(): [RouteKey, (r: RouteKey) => void] {
   const [route, setRoute] = useState<RouteKey>(() => {
-    const h = window.location.hash.replace('#', '') as RouteKey;
+    const h = window.location.hash.replace('#', '').split('?')[0] as RouteKey;
     return NAV.some((n) => n.key === h) ? h : 'dashboard';
   });
 
   useEffect(() => {
     const onHash = () => {
-      const h = window.location.hash.replace('#', '') as RouteKey;
+      const h = window.location.hash.replace('#', '').split('?')[0] as RouteKey;
       setRoute(NAV.some((n) => n.key === h) ? h : 'dashboard');
     };
     window.addEventListener('hashchange', onHash);
@@ -145,6 +148,10 @@ export function Topbar({
   onExit,
   onScanNfc,
   onSimulateNfc,
+  onSimulateInvestigatorNfc,
+  onOpenAssistant,
+  currentInvestigator,
+  restoredCase,
   nfcActive,
 }: {
   onNavigate: (r: RouteKey) => void;
@@ -152,14 +159,18 @@ export function Topbar({
   onExit?: () => void;
   onScanNfc?: () => void;
   onSimulateNfc?: () => void;
+  onSimulateInvestigatorNfc?: () => void;
+  onOpenAssistant?: () => void;
+  currentInvestigator?: DemoInvestigator | null;
+  restoredCase?: DemoCaseData | null;
   nfcActive?: boolean;
 }) {
   const [q, setQ] = useState('');
   return (
     <header className="sticky top-0 z-30 bg-ink-900/90 backdrop-blur border-b border-ink-700/60">
-      <div className="flex items-center gap-4 px-6 h-16">
+      <div className="flex items-center gap-3 px-4 sm:px-6 h-16">
         {/* Global search */}
-        <div className="flex-1 max-w-lg">
+        <div className="flex-1 max-w-sm lg:max-w-md hidden md:block">
           <div className="relative">
             <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slatey-500" />
             <input
@@ -178,54 +189,72 @@ export function Topbar({
         </div>
 
         {/* Center / Right cluster */}
-        <div className="flex items-center gap-2.5 shrink-0 ml-auto">
-          {/* Real NFC Scan Trigger (User-Activation Compliant) */}
+        <div className="flex items-center gap-2 shrink-0 ml-auto">
+          
+          {/* Investigator NFC Simulation Fallback (High-Priority Hackathon Feature) */}
+          <button
+            onClick={onSimulateInvestigatorNfc}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-ink-950 font-bold text-xs font-mono shadow-[0_0_15px_rgba(245,158,11,0.4)] transition-all"
+            title="Simulate NFC Tap: Officer Arjun (DEMO-X7K29 ➔ CASE-2841)"
+          >
+            <KeyRound className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Simulate</span>
+            <span>Investigator NFC</span>
+          </button>
+
+          {/* Real NFC Scan Trigger (User-Activation Compliant for Evidence Card) */}
           <button
             onClick={onScanNfc}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-ink-950 font-bold text-xs shadow-[0_0_15px_rgba(6,182,212,0.4)] transition-all"
-            title="Arm Web NFC Reader and tap physical card"
+            className="hidden lg:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-cyan-500/15 border border-cyan-500/40 text-cyan-300 hover:bg-cyan-500/25 text-xs font-mono transition-all"
+            title="Scan Physical Crime Scene Metro Card MT-492817"
           >
             <Radio className="w-3.5 h-3.5 animate-pulse" />
-            <span>Scan NFC Card</span>
+            <span>Scan Evidence NFC</span>
           </button>
 
-          {/* Fallback Simulation Trigger */}
-          <button
-            onClick={onSimulateNfc}
-            className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-cyan-950/40 border border-cyan-500/30 text-cyan-300 hover:bg-cyan-500/15 text-xs font-mono transition-colors"
-            title="Simulate NFC scan without physical card"
-          >
-            <Zap className="w-3.5 h-3.5 text-cyan-400" />
-            <span>Simulate Tap</span>
-          </button>
+          {/* AI Case Assistant Toggle */}
+          {onOpenAssistant && (
+            <button
+              onClick={onOpenAssistant}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-cyan-950/60 border border-cyan-500/40 text-cyan-300 hover:bg-cyan-500/20 text-xs font-mono transition-colors"
+              title="Open AI Case Intelligence Assistant"
+            >
+              <Bot className="w-3.5 h-3.5 text-cyan-400 animate-pulse" />
+              <span className="hidden xl:inline">Assistant</span>
+            </button>
+          )}
 
-          {/* Current case */}
+          {/* Current active case badge */}
           <button
             onClick={() => onNavigate('investigation')}
             className="hidden xl:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-ink-800 border border-ink-700 hover:border-brand-500/40 transition-colors"
           >
             <span className="w-1.5 h-1.5 rounded-full bg-danger-500 animate-pulse-soft" />
-            <span className="text-xs text-slatey-400">Current case</span>
-            <span className="text-xs font-medium text-slatey-100">CASE-0241</span>
-          </button>
-
-          {/* Notifications */}
-          <button className="relative p-2 rounded-lg hover:bg-ink-800 transition-colors">
-            <Bell className="w-4.5 h-4.5 text-slatey-300" />
-            <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-danger-500 ring-2 ring-ink-900" />
+            <span className="text-xs text-slatey-400">Case</span>
+            <span className="text-xs font-medium text-slatey-100 font-mono">
+              {restoredCase?.id || 'CASE-0241'}
+            </span>
           </button>
 
           {/* Profile */}
-          <div className="flex items-center gap-2.5 pl-2 border-l border-ink-700">
-            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-brand-500 to-brand-700 flex items-center justify-center text-xs font-semibold text-white">
-              KR
+          <div className="flex items-center gap-2 pl-2 border-l border-ink-700">
+            <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold ${
+              currentInvestigator
+                ? 'bg-gradient-to-br from-cyan-500 to-blue-600 text-ink-950 font-bold shadow-[0_0_10px_rgba(6,182,212,0.4)]'
+                : 'bg-gradient-to-br from-brand-500 to-brand-700 text-white'
+            }`}>
+              {currentInvestigator ? currentInvestigator.avatar : 'KR'}
             </div>
-            <div className="hidden xl:block">
-              <p className="text-xs font-medium text-slatey-100 leading-none">Insp. K. Rao</p>
-              <p className="text-[10px] text-slatey-500 mt-0.5">Lead Investigator</p>
+            <div className="hidden xl:block text-left">
+              <p className="text-xs font-medium text-slatey-100 leading-none">
+                {currentInvestigator ? currentInvestigator.name : 'Insp. K. Rao'}
+              </p>
+              <p className="text-[10px] text-slatey-500 mt-0.5 font-mono">
+                {currentInvestigator ? currentInvestigator.role : 'Lead Investigator'}
+              </p>
             </div>
             {onExit && (
-              <button onClick={onExit} className="btn-ghost p-1.5 ml-1" title="Back to landing page">
+              <button onClick={onExit} className="btn-ghost p-1.5 ml-0.5" title="Back to landing page / Logout">
                 <LogOut className="w-4 h-4" />
               </button>
             )}

@@ -26,12 +26,14 @@ import {
   X,
   Flag,
   CircleDot,
+  KeyRound,
 } from 'lucide-react';
 import { type LucideIcon } from 'lucide-react';
 import { LandingGlobe } from '@/components/LandingGlobe';
 
 interface Props {
   onEnter: () => void;
+  onSimulateInvestigatorNfc?: () => void;
 }
 
 const FLOW_STEPS = [
@@ -96,7 +98,7 @@ const STATS = [
 
 const PIPELINE_STEPS = ['Upload', 'Validate', 'Normalize', 'Process', 'Correlate', 'Ready'];
 
-export function LandingPage({ onEnter }: Props) {
+export function LandingPage({ onEnter, onSimulateInvestigatorNfc }: Props) {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
@@ -189,6 +191,13 @@ export function LandingPage({ onEnter }: Props) {
             <button onClick={onEnter} className="btn-primary text-base px-6 py-3">
               Launch platform
               <ArrowRight className="w-4 h-4" />
+            </button>
+            <button
+              onClick={onSimulateInvestigatorNfc}
+              className="btn-primary bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-ink-950 font-bold text-base px-6 py-3 shadow-[0_0_20px_rgba(245,158,11,0.4)] flex items-center gap-2"
+            >
+              <KeyRound className="w-4 h-4" />
+              Simulate Investigator NFC
             </button>
             <a href="#correlation" className="btn-outline text-base px-6 py-3">
               Explore intelligence
