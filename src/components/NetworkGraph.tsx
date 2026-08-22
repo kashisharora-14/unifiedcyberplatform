@@ -33,8 +33,18 @@ const RISK_FILL: Record<string, string> = {
   none: '#3a4a6b',
 };
 
+const PORTRAITS = [
+  'https://i.pravatar.cc/160?img=12',
+  'https://i.pravatar.cc/160?img=24',
+  'https://i.pravatar.cc/160?img=32',
+  'https://i.pravatar.cc/160?img=47',
+  'https://i.pravatar.cc/160?img=56',
+  'https://i.pravatar.cc/160?img=68',
+];
+
 interface Props {
   height?: number;
+  caseId?: string;
   selectedId?: string;
   focusNodeId?: string;
   zoom?: number;
@@ -46,6 +56,7 @@ interface Props {
 
 export function NetworkGraph({
   height = 420,
+  caseId,
   selectedId,
   focusNodeId,
   zoom = 1,
@@ -58,29 +69,26 @@ export function NetworkGraph({
 
   const { nodes, edges } = useMemo(() => {
     let ns = GRAPH_NODES;
+    if (caseId) {
+      const seed = [...caseId].reduce((sum, char) => sum + char.charCodeAt(0), 0);
+      ns = ns.filter((_, index) => (index + seed) % 4 !== 0);
+    }
     if (filterTypes && filterTypes.length) ns = ns.filter((n) => filterTypes.includes(n.type));
     const ids = new Set(ns.map((n) => n.id));
     const es = GRAPH_EDGES.filter((e) => ids.has(e.from) && ids.has(e.to));
     return { nodes: ns, edges: es };
-  }, [filterTypes]);
+  }, [caseId, filterTypes]);
 
   const active = hover ?? selectedId ?? focusNodeId;
-
   const viewBox = useMemo(() => {
-    if (zoom > 1) {
-      const targetNode = nodes.find(
-        (n) => n.id === focusNodeId || n.id === selectedId || n.id === 'p1'
-      );
-      const cx = targetNode ? targetNode.x : 50;
-      const cy = targetNode ? targetNode.y : 35;
-      const w = 100 / zoom;
-      const h = 100 / zoom;
-      const minX = Math.max(0, Math.min(100 - w, cx - w / 2));
-      const minY = Math.max(0, Math.min(100 - h, cy - h / 2));
-      return `${minX} ${minY} ${w} ${h}`;
-    }
-    return '0 0 100 100';
-  }, [zoom, focusNodeId, selectedId, nodes]);
+    if (zoom <= 1) return '0 0 100 100';
+    const node = nodes.find((n) => n.id === focusNodeId || n.id === selectedId || n.id === 'p1');
+    const width = 100 / zoom;
+    const heightBox = 100 / zoom;
+    const cx = node?.x ?? 50;
+    const cy = node?.y ?? 50;
+    return `${Math.max(0, Math.min(100 - width, cx - width / 2))} ${Math.max(0, Math.min(100 - heightBox, cy - heightBox / 2))} ${width} ${heightBox}`;
+  }, [focusNodeId, selectedId, zoom, nodes]);
   const connected = useMemo(() => {
     if (!active) return new Set<string>();
     const s = new Set<string>([active]);
@@ -92,8 +100,8 @@ export function NetworkGraph({
   }, [active, edges]);
 
   return (
-    <div className="relative w-full grid-bg rounded-lg overflow-hidden transition-all duration-700" style={{ height }}>
-      <svg viewBox={viewBox} className="w-full h-full transition-all duration-700" preserveAspectRatio="xMidYMid meet">
+    <div className="network-graph relative w-full min-w-0 overflow-hidden rounded-lg grid-bg" style={{ height }}>
+      <svg viewBox={viewBox} className="h-full w-full transition-all duration-700" preserveAspectRatio="xMidYMid meet">
         <defs>
           <filter id="networkGlow" x="-80%" y="-80%" width="260%" height="260%">
             <feGaussianBlur stdDeviation="1.4" result="blur" />
@@ -131,16 +139,16 @@ export function NetworkGraph({
               <circle r="0.65" fill="#b9d0ff" filter="url(#networkGlow)" opacity={active && !isActive ? 0 : 0.9}>
                 <animateMotion dur={`${2.8 + (i % 4) * 0.55}s`} begin={`${(i % 5) * -0.6}s`} repeatCount="indefinite" path={`M ${from.x} ${from.y} L ${to.x} ${to.y}`} />
               </circle>
-              {e.label && showLabels && !compact && (
+              {showLabels && !compact && (
                 <text
                   x={(from.x + to.x) / 2}
                   y={(from.y + to.y) / 2}
                   fontSize="1.6"
                   fill="#52648a"
                   textAnchor="middle"
-                  className="select-none pointer-events-none"
+                  className="network-label select-none pointer-events-none"
                 >
-                  {e.label}
+                  {e.label ?? e.kind.toUpperCase()}
                 </text>
               )}
             </g>
@@ -149,7 +157,7 @@ export function NetworkGraph({
 
         {nodes.map((n) => {
           const meta = ENTITY_TYPE_META[n.type];
-          const r = compact ? 2.4 : n.risk === 'critical' ? 3.2 : 2.8;
+          const r = n.type === 'person' ? (compact ? 4.5 : 6.2) : (compact ? 2.4 : n.risk === 'critical' ? 3.2 : 2.8);
           const isActive = active === n.id;
           const isConnected = connected.has(n.id);
           const dim = active && !isConnected;
@@ -179,21 +187,20 @@ export function NetworkGraph({
                 strokeWidth={isActive ? 0.5 : 0.3}
                 className="transition-all duration-200"
               />
-              <foreignObject x={-1.4} y={-1.4} width="2.8" height="2.8" className="pointer-events-none">
-                <div className="w-full h-full flex items-center justify-center">
-                  <Icon className="w-2 h-2 text-white" />
-                </div>
-              </foreignObject>
+              {n.type === 'person' ? <><clipPath id={`portrait-clip-${n.id}`}><circle r={r - 0.35} /></clipPath><image href={PORTRAITS[Math.abs(Math.round(n.x + n.y)) % PORTRAITS.length]} x={-r + 0.35} y={-r + 0.35} width={(r - 0.35) * 2} height={(r - 0.35) * 2} preserveAspectRatio="xMidYMid slice" clipPath={`url(#portrait-clip-${n.id})`} className="pointer-events-none" /><circle r={r - 0.35} fill="none" stroke="#d9f7fb" strokeOpacity=".7" strokeWidth=".35" /> </> : <foreignObject x={-1.4} y={-1.4} width="2.8" height="2.8" className="pointer-events-none"><div className="w-full h-full flex items-center justify-center"><Icon className="w-2 h-2 text-white" /></div></foreignObject>}
               {showLabels && !compact && (
+                <>
                 <text
-                  y={r + 2.2}
+                  y={r + 2.5}
                   fontSize="2"
                   fill={isActive ? '#c7d2e4' : '#9fb0cc'}
                   textAnchor="middle"
                   className="select-none pointer-events-none font-medium"
                 >
-                  {n.label}
+                  {n.type === 'person' ? n.label : `${meta.label}: ${n.label}`}
                 </text>
+                <text y={r + 4.4} fontSize="1.45" fill={RISK_FILL[n.risk]} textAnchor="middle" className="network-label select-none pointer-events-none" letterSpacing=".12">{n.type.toUpperCase()} · {meta.label}</text>
+                </>
               )}
             </g>
           );

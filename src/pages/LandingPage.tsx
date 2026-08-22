@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import {
   ShieldCheck,
   Radio,
@@ -30,6 +30,7 @@ import {
 } from 'lucide-react';
 import { type LucideIcon } from 'lucide-react';
 import { LandingGlobe } from '@/components/LandingGlobe';
+import gsap from 'gsap';
 
 interface Props {
   onEnter: () => void;
@@ -46,6 +47,14 @@ const FLOW_STEPS = [
   { icon: MapPin, label: 'Location', color: 'text-brand-300', bg: 'bg-brand-500/10 border-brand-500/30' },
   { icon: Bell, label: 'Alert', color: 'text-danger-400', bg: 'bg-danger-500/10 border-danger-500/30' },
   { icon: FileText, label: 'Investigator Report', color: 'text-slatey-200', bg: 'bg-ink-700/50 border-ink-600' },
+];
+
+const LANDING_TIMELINE = [
+  { date: '17 Aug 2026', time: '10:02', type: 'Communication', title: 'Phone call recorded', detail: 'A four-minute call connected the primary subject to a known associate.', location: 'Andheri, Mumbai' },
+  { date: '17 Aug 2026', time: '10:17', type: 'Device telemetry', title: 'New IP session established', detail: 'The registered device opened a session from a new network identifier.', location: 'Mumbai, Maharashtra' },
+  { date: '17 Aug 2026', time: '10:25', type: 'Financial activity', title: 'Unusual transfer detected', detail: '₹4.8 lakh moved between linked accounts, 9.6 times above the 30-day average.', location: 'HDFC → ICICI' },
+  { date: '17 Aug 2026', time: '10:31', type: 'Social activity', title: 'Geo-tagged post published', detail: 'A public post was published shortly after the transaction and matched the case alias.', location: 'Bandra, Mumbai' },
+  { date: '17 Aug 2026', time: '11:42', type: 'Investigator alert', title: 'Cross-domain alert created', detail: 'Communication, account, device, and location signals were correlated into one alert.', location: 'Case CASE-0312' },
 ];
 
 const SOURCES = [
@@ -99,6 +108,7 @@ const STATS = [
 const PIPELINE_STEPS = ['Upload', 'Validate', 'Normalize', 'Process', 'Correlate', 'Ready'];
 
 export function LandingPage({ onEnter, onSimulateInvestigatorNfc }: Props) {
+  const pageRef = useRef<HTMLDivElement>(null);
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
@@ -114,8 +124,17 @@ export function LandingPage({ onEnter, onSimulateInvestigatorNfc }: Props) {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
+  useLayoutEffect(() => {
+    if (!pageRef.current || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const context = gsap.context(() => {
+      gsap.to('.landing-wave', { y: -10, x: 8, rotation: 2, duration: 5.5, ease: 'sine.inOut', repeat: -1, yoyo: true, stagger: 0.8 });
+      gsap.to('.landing-glow', { opacity: 0.62, scale: 1.08, duration: 4.5, ease: 'sine.inOut', repeat: -1, yoyo: true });
+    }, pageRef);
+    return () => context.revert();
+  }, []);
+
   return (
-    <div id="top" className="landing-page min-h-screen bg-ink-950 text-slatey-200 overflow-x-hidden">
+    <div ref={pageRef} id="top" className="landing-page min-h-screen bg-ink-950 text-slatey-200 overflow-x-hidden">
       {/* Indian tricolor scroll progress rail */}
       <div className="hidden">
         {/* Saffron band */}
@@ -192,13 +211,7 @@ export function LandingPage({ onEnter, onSimulateInvestigatorNfc }: Props) {
               Launch platform
               <ArrowRight className="w-4 h-4" />
             </button>
-            <button
-              onClick={onSimulateInvestigatorNfc}
-              className="btn-primary bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-ink-950 font-bold text-base px-6 py-3 shadow-[0_0_20px_rgba(245,158,11,0.4)] flex items-center gap-2"
-            >
-              <KeyRound className="w-4 h-4" />
-              Simulate Investigator NFC
-            </button>
+            {onSimulateInvestigatorNfc && <button onClick={onSimulateInvestigatorNfc} className="btn-outline text-base px-5 py-3 border-amber-400/40 text-amber-200"><KeyRound className="w-4 h-4" /> Investigator NFC</button>}
             <a href="#correlation" className="btn-outline text-base px-6 py-3">
               Explore intelligence
             </a>
@@ -231,22 +244,22 @@ export function LandingPage({ onEnter, onSimulateInvestigatorNfc }: Props) {
             </p>
           </div>
 
-          {/* Flow visualization */}
-          <div className="card p-6 md:p-8 grid-bg">
-            <div className="flex flex-wrap items-center justify-center gap-2 md:gap-3">
-              {FLOW_STEPS.map((step, i, arr) => {
+          {/* Evidence timeline */}
+          <div className="card overflow-hidden grid-bg">
+            <div className="flex items-center justify-between border-b border-ink-700/70 px-5 py-4">
+              <div><p className="text-sm font-semibold text-slatey-100">Unified evidence timeline</p><p className="mt-1 text-xs text-slatey-500">One sequence joining communications, devices, money, social activity, and alerts.</p></div>
+              <span className="rounded-full border border-brand-500/30 bg-brand-500/10 px-2.5 py-1 text-[10px] font-medium text-brand-200">CASE-0312</span>
+            </div>
+            <div className="px-5 py-5 md:px-8">
+              {LANDING_TIMELINE.map((event, index) => {
+                const step = FLOW_STEPS[index];
                 const Icon = step.icon;
-                return (
-                  <div key={step.label} className="flex items-center gap-2 md:gap-3">
-                    <div className={`flex flex-col items-center gap-2 px-3 py-3 rounded-xl border ${step.bg} transition-transform hover:scale-105`}>
-                      <Icon className={`w-5 h-5 ${step.color}`} />
-                      <span className="text-[11px] text-slatey-200 font-medium whitespace-nowrap">{step.label}</span>
-                    </div>
-                    {i < arr.length - 1 && (
-                      <ChevronRight className="w-4 h-4 text-slatey-600 shrink-0" />
-                    )}
-                  </div>
-                );
+                return <div key={`${event.date}-${event.time}`} className="relative grid grid-cols-[74px_18px_1fr] gap-3 pb-6 last:pb-0 md:grid-cols-[104px_22px_1fr] md:gap-4">
+                  {index < LANDING_TIMELINE.length - 1 && <span className="absolute left-[82px] top-5 h-full w-px bg-gradient-to-b from-brand-400/60 to-ink-700 md:left-[115px]" />}
+                  <div className="pt-0.5 text-right"><p className="text-[10px] font-semibold text-slatey-300">{event.date}</p><p className="mt-1 font-mono text-[11px] text-brand-300">{event.time}</p></div>
+                  <div className={`relative z-10 mt-0.5 flex h-5 w-5 items-center justify-center rounded-full border ${step.bg}`}><span className="h-1.5 w-1.5 rounded-full bg-current" /></div>
+                  <div className="rounded-lg border border-ink-700/70 bg-ink-900/55 px-3 py-2.5 transition-colors hover:border-brand-500/35"><div className="flex flex-wrap items-center justify-between gap-2"><div className="flex items-center gap-2"><Icon className={`h-3.5 w-3.5 ${step.color}`} /><p className="text-xs font-semibold text-slatey-100">{event.title}</p></div><span className="text-[10px] uppercase tracking-wide text-slatey-500">{event.type}</span></div><p className="mt-1.5 text-[11px] leading-relaxed text-slatey-400">{event.detail}</p><div className="mt-2 flex items-center gap-1.5 text-[10px] text-slatey-500"><MapPin className="h-3 w-3 text-brand-300" />{event.location}</div></div>
+                </div>;
               })}
             </div>
           </div>
@@ -327,6 +340,14 @@ export function LandingPage({ onEnter, onSimulateInvestigatorNfc }: Props) {
             <p className="text-xs text-slatey-500 mt-2">
               Raw files from different domains are normalized into shared entities, then correlated to build the cross-domain investigation graph.
             </p>
+          </div>
+
+          <div className="relative mt-8 overflow-hidden rounded-2xl border border-fuchsia-400/25 bg-[radial-gradient(circle_at_82%_20%,rgba(236,72,153,.28),transparent_26%),radial-gradient(circle_at_18%_80%,rgba(120,78,45,.3),transparent_32%),linear-gradient(115deg,#24102d,#11193b_55%,#0c2440)] p-6 md:p-8">
+            <div className="landing-glow landing-wave pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full border border-orange-200/20 bg-[radial-gradient(circle_at_35%_30%,#9b7658,#3b3142_45%,#10162c_72%)] opacity-80 shadow-[0_0_70px_rgba(236,72,153,.22)]" />
+            <div className="relative grid gap-6 md:grid-cols-[1.4fr_.8fr] md:items-center">
+              <div><p className="text-[10px] font-semibold uppercase tracking-[.2em] text-pink-300">From raw signal to evidence</p><h3 className="mt-2 max-w-xl text-2xl font-semibold text-slatey-50">Every connection adds context to the investigation.</h3><p className="mt-3 max-w-xl text-sm leading-relaxed text-slatey-300">The platform brings scattered records together, preserves the source trail, and gives investigators one clear view of what happened, when it happened, and which entities were involved.</p><button onClick={onEnter} className="mt-5 btn-primary">Explore the workspace <ArrowRight className="h-4 w-4" /></button></div>
+              <div className="grid grid-cols-3 gap-2 text-center"><div className="rounded-xl border border-white/10 bg-white/5 p-3"><p className="text-xl font-semibold text-pink-200">01</p><p className="mt-1 text-[10px] text-slatey-400">Ingest</p></div><div className="rounded-xl border border-white/10 bg-white/5 p-3"><p className="text-xl font-semibold text-orange-200">02</p><p className="mt-1 text-[10px] text-slatey-400">Correlate</p></div><div className="rounded-xl border border-white/10 bg-white/5 p-3"><p className="text-xl font-semibold text-brand-200">03</p><p className="mt-1 text-[10px] text-slatey-400">Explain</p></div></div>
+            </div>
           </div>
         </div>
       </section>

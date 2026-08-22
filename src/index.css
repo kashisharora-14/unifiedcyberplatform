@@ -44,6 +44,29 @@
   .card-hover:hover {
     @apply border-brand-500/40 shadow-card-hover;
   }
+
+  .alert-hotspot { transform-box: fill-box; transform-origin: center; animation: alert-pulse 1.8s ease-in-out infinite; }
+  @keyframes alert-pulse { 0%, 100% { opacity: .72; transform: scale(.9); } 50% { opacity: 1; transform: scale(1.12); } }
+  .network-edge-flow { animation: network-flow 2.6s linear infinite; }
+  @keyframes network-flow { to { stroke-dashoffset: -14; } }
+  .network-control-panel, .network-visual-panel { box-shadow: inset 0 1px rgba(148, 163, 184, .04), 0 0 28px rgba(90, 140, 255, .05); }
+  @media (max-width: 640px) {
+    .network-graph { min-height: 430px; }
+    .network-graph .network-label { font-size: 1.65px; }
+  }
+  @media print {
+    @page { size: A4; margin: 12mm; }
+    body { background: #071116 !important; color: #d7eef3 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body * { visibility: hidden; }
+    .printable-report, .printable-report * { visibility: visible; }
+    .printable-report { position: absolute; left: 0; top: 0; width: 100%; border: 1px solid #23596a !important; background: #071116 !important; color: #d7eef3 !important; box-shadow: none !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .printable-report * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body:has(.printable-report) .btn-outline, body:has(.printable-report) .btn-ghost { display: none !important; }
+  }
+  .case-radar { transform-box: fill-box; transform-origin: center; animation: radar-sweep 2.4s linear infinite; }
+  @keyframes radar-sweep { from { transform: rotate(0deg); opacity: .45; } to { transform: rotate(360deg); opacity: 1; } }
+  .case-network-canvas svg text { display: none; }
+  .case-network-canvas > div:first-child::after { content: 'SELECT A PORTRAIT TO TRACE CONNECTIONS'; position: absolute; left: 50%; top: 92%; transform: translateX(-50%); z-index: 15; white-space: nowrap; color: rgba(147, 231, 243, .55); font-size: 8px; letter-spacing: .16em; pointer-events: none; }
   .btn {
     @apply inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed;
   }
@@ -121,8 +144,10 @@
   .landing-cosmic > .max-w-7xl { z-index: 1; }
   .hero-highlight { background: linear-gradient(90deg, #83f4ff 0%, #6ba7ff 46%, #c784ff 100%); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: 0 0 28px rgba(100, 170, 255, .22); }
   .landing-page section { border-color: rgba(104, 92, 204, .18) !important; }
-  .landing-page .card { border-radius: 1.1rem; background: linear-gradient(145deg, rgba(24, 20, 65, .7), rgba(7, 9, 28, .76)); border-color: rgba(126, 111, 235, .2); box-shadow: 0 18px 50px rgba(0, 0, 0, .16), inset 0 1px rgba(255, 255, 255, .035); }
-  .landing-page .card-hover:hover { border-color: rgba(112, 190, 255, .48); box-shadow: 0 18px 52px rgba(50, 69, 190, .2), 0 0 24px rgba(114, 74, 255, .12); }
+  .landing-page .card { border-radius: 1.1rem; background: linear-gradient(112deg, rgba(58, 27, 62, .88) 0%, rgba(29, 27, 70, .9) 48%, rgba(9, 47, 75, .92) 100%); border-color: rgba(184, 113, 212, .28); box-shadow: 0 18px 50px rgba(0, 0, 0, .2), inset 0 1px rgba(255, 255, 255, .06); }
+  .landing-page .card-hover:hover { border-color: rgba(135, 211, 255, .58); background: linear-gradient(112deg, rgba(75, 32, 73, .94) 0%, rgba(34, 34, 88, .94) 48%, rgba(10, 64, 93, .96) 100%); box-shadow: 0 18px 52px rgba(50, 69, 190, .25), 0 0 26px rgba(236, 72, 153, .12); }
+  .landing-page .grid-bg { background-color: transparent; background-image: linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px), linear-gradient(112deg, rgba(58, 27, 62, .8), rgba(29, 27, 70, .86) 48%, rgba(9, 47, 75, .9)); background-size: 32px 32px, 32px 32px, auto; }
+  .landing-page section { background: radial-gradient(ellipse at 16% 20%, rgba(185, 64, 151, .055), transparent 34%), radial-gradient(ellipse at 88% 65%, rgba(34, 145, 220, .06), transparent 38%); }
   .landing-page section > div > div > h2 { text-shadow: 0 0 24px rgba(103, 119, 255, .12); }
   .landing-page section > div > div > p:first-child { color: #7de9ff; }
   .landing-page .btn-outline { border-color: rgba(118, 112, 226, .42); color: #b8b8e8; background: rgba(40, 31, 100, .18); }
@@ -174,4 +199,28 @@
   .text-balance {
     text-wrap: balance;
   }
+}
+
+@media (max-width: 767px) {
+  .page-container { width: 100%; max-width: 100vw; padding: 1rem .75rem; overflow-x: hidden; }
+  .app-topbar { min-width: 0; }
+  .app-topbar > div { min-width: 0; }
+  .app-topbar .btn { white-space: nowrap; }
+  .app-topbar .flex-1 { min-width: 0; }
+  .grid.grid-cols-5 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .grid.grid-cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .grid.grid-cols-3 { grid-template-columns: minmax(0, 1fr) !important; }
+  .grid.grid-cols-12 { grid-template-columns: minmax(0, 1fr) !important; }
+  .lg\:col-span-3, .lg\:col-span-4, .lg\:col-span-5 { grid-column: span 1 / span 1 !important; }
+  .overflow-x-auto { max-width: 100%; }
+  .network-graph { max-width: 100%; min-height: 360px; }
+  .network-graph svg { min-width: 0; }
+  .card { max-width: 100%; }
+}
+
+@media (max-width: 420px) {
+  .app-topbar .btn { padding-left: .5rem; padding-right: .5rem; }
+  .app-topbar .text-xs { font-size: .65rem; }
+  .page-container { padding-left: .625rem; padding-right: .625rem; }
+  .grid.grid-cols-2 { grid-template-columns: minmax(0, 1fr) !important; }
 }

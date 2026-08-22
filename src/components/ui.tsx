@@ -54,12 +54,14 @@ export function Card({
   children,
   className = '',
   hover = false,
+  id,
 }: {
   children: ReactNode;
   className?: string;
   hover?: boolean;
+  id?: string;
 }) {
-  return <div className={`card ${hover ? 'card-hover' : ''} ${className}`}>{children}</div>;
+  return <div id={id} className={`card ${hover ? 'card-hover' : ''} ${className}`}>{children}</div>;
 }
 
 export function SectionTitle({

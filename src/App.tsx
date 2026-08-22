@@ -35,6 +35,7 @@ function App() {
   const [route, go] = useRoute();
   const [openCase, setOpenCase] = useState<CaseRecord | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   
   // Criminal Evidence NFC state (Metro Card MT-492817)
   const [nfcModalOpen, setNfcModalOpen] = useState(false);
@@ -159,6 +160,7 @@ function App() {
 
   const handleNavigate = (r: RouteKey) => {
     if (r !== 'cases') setOpenCase(null);
+    setMobileNavOpen(false);
     go(r);
   };
 
@@ -244,7 +246,7 @@ function App() {
 
   return (
     <div className="flex min-h-screen bg-ink-950">
-      <Sidebar route={route} onNavigate={handleNavigate} />
+      <Sidebar route={route} onNavigate={handleNavigate} mobileOpen={mobileNavOpen} onClose={() => setMobileNavOpen(false)} />
       <div className="flex-1 min-w-0 flex flex-col">
         <Topbar
           onNavigate={handleNavigate}
@@ -257,6 +259,7 @@ function App() {
           currentInvestigator={currentInvestigator}
           restoredCase={restoredCase}
           nfcActive={nfcListening}
+          onMenu={() => setMobileNavOpen(true)}
         />
         <main className="flex-1">
           <PageContainer>{renderPage()}</PageContainer>

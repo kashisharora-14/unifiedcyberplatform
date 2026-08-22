@@ -8,16 +8,19 @@ import {
   Clock,
   Map,
   Bell,
-  ScanSearch,
   FileText,
   Settings,
   ShieldCheck,
   ChevronRight,
+  ChevronDown,
+  Plus,
   LogOut,
   Radio,
   Zap,
   Bot,
   KeyRound,
+  Menu,
+  X,
   type LucideIcon,
 } from 'lucide-react';
 import { type DemoInvestigator, type DemoCaseData } from '@/data/investigatorAuthData';
@@ -43,16 +46,17 @@ interface NavItem {
 
 const NAV: NavItem[] = [
   { key: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { key: 'cases', label: 'Cases', icon: FolderKanban },
-  { key: 'ingestion', label: 'Data Ingestion', icon: Upload },
-  { key: 'investigation', label: 'Investigation', icon: SearchIcon },
-  { key: 'network', label: 'Network Analysis', icon: Network },
-  { key: 'timeline', label: 'Timeline', icon: Clock },
-  { key: 'geospatial', label: 'Geospatial Analysis', icon: Map },
   { key: 'alerts', label: 'Alerts', icon: Bell },
-  { key: 'search', label: 'Advanced Search', icon: ScanSearch },
-  { key: 'reports', label: 'Reports', icon: FileText },
+  { key: 'cases', label: 'Cases', icon: FolderKanban },
   { key: 'settings', label: 'Settings', icon: Settings },
+];
+
+const CASE_NAV: NavItem[] = [
+  { key: 'ingestion', label: 'Data Ingestion', icon: Upload },
+  { key: 'network', label: 'Network Analysis', icon: Network },
+  { key: 'geospatial', label: 'Geospatial Analysis', icon: Map },
+  { key: 'timeline', label: 'Timeline', icon: Clock },
+  { key: 'reports', label: 'Reports', icon: FileText },
 ];
 
 export function useRoute(): [RouteKey, (r: RouteKey) => void] {
@@ -81,12 +85,18 @@ export function useRoute(): [RouteKey, (r: RouteKey) => void] {
 export function Sidebar({
   route,
   onNavigate,
+  mobileOpen = false,
+  onClose,
 }: {
   route: RouteKey;
   onNavigate: (r: RouteKey) => void;
+  mobileOpen?: boolean;
+  onClose?: () => void;
 }) {
   return (
-    <aside className="w-60 shrink-0 bg-ink-900 border-r border-ink-700/60 flex flex-col h-screen sticky top-0">
+    <>
+      {mobileOpen && <button aria-label="Close navigation" onClick={onClose} className="fixed inset-0 z-40 bg-black/60 md:hidden" />}
+    <aside className={`fixed inset-y-0 left-0 z-50 w-60 shrink-0 bg-ink-900 border-r border-ink-700/60 flex flex-col h-screen transition-transform duration-200 md:sticky md:top-0 md:z-auto md:translate-x-0 ${mobileOpen ? 'translate-x-0' : '-translate-x-full'}`}>
       {/* Logo */}
       <div className="px-5 py-4 border-b border-ink-700/60">
         <div className="flex items-center gap-2.5">
@@ -107,11 +117,12 @@ export function Sidebar({
         </p>
         <ul className="space-y-0.5">
           {NAV.map((item) => {
-            const active = route === item.key;
+            const casesExpanded = item.key === 'cases' && (route === 'cases' || CASE_NAV.some((child) => child.key === route));
+            const active = route === item.key || casesExpanded;
             return (
               <li key={item.key}>
                 <button
-                  onClick={() => onNavigate(item.key)}
+                  onClick={() => { onNavigate(item.key); onClose?.(); }}
                   className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm transition-all duration-150 group ${
                     active
                       ? 'bg-brand-500/15 text-brand-200 border border-brand-500/30'
@@ -120,8 +131,16 @@ export function Sidebar({
                 >
                   <item.icon className={`w-4 h-4 shrink-0 ${active ? 'text-brand-300' : ''}`} />
                   <span className="flex-1 text-left">{item.label}</span>
-                  {active && <ChevronRight className="w-3.5 h-3.5 text-brand-300" />}
+                  {item.key === 'alerts' && <span className="ml-auto rounded-full bg-danger-500/15 px-2 py-0.5 text-[10px] font-semibold text-danger-200">12</span>}
+                  {item.key === 'cases' && (casesExpanded ? <ChevronDown className="w-3.5 h-3.5 text-brand-300" /> : <ChevronRight className="w-3.5 h-3.5 text-slatey-500" />)}
+                  {active && item.key !== 'cases' && <ChevronRight className="w-3.5 h-3.5 text-brand-300" />}
                 </button>
+                {item.key === 'cases' && casesExpanded && <div className="ml-1 mt-1 space-y-0.5 rounded-xl bg-brand-500/10 px-2 py-2 border border-brand-400/10">
+                  {CASE_NAV.map((child) => {
+                    const childActive = route === child.key;
+                    return <button key={child.key} onClick={() => { onNavigate(child.key); onClose?.(); }} className={`flex w-full items-center gap-2 rounded-lg px-2 py-2 text-xs transition-colors ${childActive ? 'bg-white/15 text-white' : 'text-slatey-300 hover:bg-white/10 hover:text-white'}`}><span className={`h-2.5 w-2.5 rounded-full border ${childActive ? 'border-white bg-white' : 'border-slatey-300'}`} /><span className="flex-1 text-left">{child.label}</span>{child.key === 'ingestion' && <Plus className="h-3.5 w-3.5" />}</button>;
+                  })}
+                </div>}
               </li>
             );
           })}
@@ -139,6 +158,7 @@ export function Sidebar({
         </div>
       </div>
     </aside>
+    </>
   );
 }
 
@@ -153,6 +173,7 @@ export function Topbar({
   currentInvestigator,
   restoredCase,
   nfcActive,
+  onMenu,
 }: {
   onNavigate: (r: RouteKey) => void;
   onSearch?: (q: string) => void;
@@ -164,11 +185,13 @@ export function Topbar({
   currentInvestigator?: DemoInvestigator | null;
   restoredCase?: DemoCaseData | null;
   nfcActive?: boolean;
+  onMenu?: () => void;
 }) {
   const [q, setQ] = useState('');
   return (
-    <header className="sticky top-0 z-30 bg-ink-900/90 backdrop-blur border-b border-ink-700/60">
+    <header className="app-topbar sticky top-0 z-30 bg-ink-900/90 backdrop-blur border-b border-ink-700/60">
       <div className="flex items-center gap-3 px-4 sm:px-6 h-16">
+        <button onClick={onMenu} className="btn-ghost p-2 md:hidden" aria-label="Open navigation">{onMenu && <Menu className="h-5 w-5" />}</button>
         {/* Global search */}
         <div className="flex-1 max-w-sm lg:max-w-md hidden md:block">
           <div className="relative">
@@ -267,6 +290,6 @@ export function Topbar({
 
 export function PageContainer({ children }: { children: ReactNode }) {
   return (
-    <div className="px-6 py-6 max-w-[1600px] mx-auto animate-fade-in">{children}</div>
+    <div className="page-container px-6 py-6 max-w-[1600px] mx-auto animate-fade-in">{children}</div>
   );
 }
