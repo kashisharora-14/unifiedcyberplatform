@@ -14,6 +14,8 @@ import {
   ShieldCheck,
   ChevronRight,
   LogOut,
+  Radio,
+  Zap,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -141,13 +143,15 @@ export function Topbar({
   onNavigate,
   onSearch,
   onExit,
-  onTriggerNfc,
+  onScanNfc,
+  onSimulateNfc,
   nfcActive,
 }: {
   onNavigate: (r: RouteKey) => void;
   onSearch?: (q: string) => void;
   onExit?: () => void;
-  onTriggerNfc?: () => void;
+  onScanNfc?: () => void;
+  onSimulateNfc?: () => void;
   nfcActive?: boolean;
 }) {
   const [q, setQ] = useState('');
@@ -155,7 +159,7 @@ export function Topbar({
     <header className="sticky top-0 z-30 bg-ink-900/90 backdrop-blur border-b border-ink-700/60">
       <div className="flex items-center gap-4 px-6 h-16">
         {/* Global search */}
-        <div className="flex-1 max-w-xl">
+        <div className="flex-1 max-w-lg">
           <div className="relative">
             <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slatey-500" />
             <input
@@ -174,27 +178,31 @@ export function Topbar({
         </div>
 
         {/* Center / Right cluster */}
-        <div className="flex items-center gap-3 shrink-0 ml-auto">
-          {/* NFC Crime Scene Tap Trigger */}
+        <div className="flex items-center gap-2.5 shrink-0 ml-auto">
+          {/* Real NFC Scan Trigger (User-Activation Compliant) */}
           <button
-            onClick={onTriggerNfc}
-            className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-cyan-950/40 border border-cyan-500/40 text-cyan-300 hover:bg-cyan-500/20 hover:border-cyan-400 text-xs font-medium transition-all shadow-[0_0_12px_rgba(6,182,212,0.15)] group"
-            title="Tap physical NFC card or simulate scan"
+            onClick={onScanNfc}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-ink-950 font-bold text-xs shadow-[0_0_15px_rgba(6,182,212,0.4)] transition-all"
+            title="Arm Web NFC Reader and tap physical card"
           >
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-cyan-500"></span>
-            </span>
-            <span className="font-mono font-semibold">Simulate NFC Scan</span>
-            <span className="text-[9px] bg-cyan-500/20 text-cyan-200 border border-cyan-500/30 px-1.5 py-0.2 rounded uppercase tracking-wider hidden sm:inline">
-              Metro Card
-            </span>
+            <Radio className="w-3.5 h-3.5 animate-pulse" />
+            <span>Scan NFC Card</span>
+          </button>
+
+          {/* Fallback Simulation Trigger */}
+          <button
+            onClick={onSimulateNfc}
+            className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-cyan-950/40 border border-cyan-500/30 text-cyan-300 hover:bg-cyan-500/15 text-xs font-mono transition-colors"
+            title="Simulate NFC scan without physical card"
+          >
+            <Zap className="w-3.5 h-3.5 text-cyan-400" />
+            <span>Simulate Tap</span>
           </button>
 
           {/* Current case */}
           <button
             onClick={() => onNavigate('investigation')}
-            className="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-ink-800 border border-ink-700 hover:border-brand-500/40 transition-colors"
+            className="hidden xl:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-ink-800 border border-ink-700 hover:border-brand-500/40 transition-colors"
           >
             <span className="w-1.5 h-1.5 rounded-full bg-danger-500 animate-pulse-soft" />
             <span className="text-xs text-slatey-400">Current case</span>

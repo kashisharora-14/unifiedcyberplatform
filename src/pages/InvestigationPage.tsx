@@ -53,6 +53,7 @@ import {
   AlertTriangle,
   MapPin,
   Radio,
+  Zap,
 } from 'lucide-react';
 import { type LucideIcon } from 'lucide-react';
 
@@ -68,7 +69,13 @@ const ENTITY_SUMMARY: { type: EntityType; icon: LucideIcon; count: number }[] = 
   { type: 'social', icon: AtSign, count: 3 },
 ];
 
-export function InvestigationPage({ onTriggerNfc }: { onTriggerNfc?: () => void }) {
+export function InvestigationPage({
+  onScanNfc,
+  onSimulateNfc,
+}: {
+  onScanNfc?: () => void;
+  onSimulateNfc?: () => void;
+}) {
   const [tab, setTab] = useState<Tab>('Overview');
   const [selectedEntity, setSelectedEntity] = useState<Entity | null>(null);
   const [networkFilter, setNetworkFilter] = useState<EntityType[]>([]);
@@ -121,17 +128,26 @@ export function InvestigationPage({ onTriggerNfc }: { onTriggerNfc?: () => void 
                   </span>
                 </div>
                 <p className="text-xs text-slatey-300 mt-1">
-                  Card left at kidnapping scene. Tap against Android device or click to execute the 8-stage automated criminal identification pipeline.
+                  Card left at kidnapping scene. Tap "Scan NFC Card" on your phone or "Simulate Tap" to execute the 8-stage automated criminal identification pipeline.
                 </p>
               </div>
             </div>
-            <button
-              onClick={onTriggerNfc}
-              className="btn-primary bg-cyan-500 hover:bg-cyan-400 text-ink-950 font-bold px-4 py-2 text-xs flex items-center gap-2 shrink-0 shadow-[0_0_15px_rgba(6,182,212,0.4)]"
-            >
-              <Radio className="w-3.5 h-3.5" />
-              Simulate NFC Card Scan
-            </button>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                onClick={onScanNfc}
+                className="btn-primary bg-cyan-500 hover:bg-cyan-400 text-ink-950 font-bold px-4 py-2 text-xs flex items-center gap-2 shadow-[0_0_15px_rgba(6,182,212,0.4)]"
+              >
+                <Radio className="w-3.5 h-3.5" />
+                Scan NFC Card
+              </button>
+              <button
+                onClick={onSimulateNfc}
+                className="btn-outline border-cyan-500/40 text-cyan-300 hover:bg-cyan-500/20 px-3.5 py-2 text-xs font-mono flex items-center gap-1.5"
+              >
+                <Zap className="w-3.5 h-3.5" />
+                Simulate
+              </button>
+            </div>
           </div>
 
           {/* Entity summary */}

@@ -20,6 +20,7 @@ import {
   simulateNfcScan,
   type NfcScanResult,
 } from '@/services/nfcService';
+import { Radio } from 'lucide-react';
 
 function App() {
   const [entered, setEntered] = useState(false);
@@ -29,16 +30,26 @@ function App() {
   
   // NFC state
   const [nfcModalOpen, setNfcModalOpen] = useState(false);
+  const [nfcModalMode, setNfcModalMode] = useState<'listening' | 'investigating'>('listening');
   const [activeScanResult, setActiveScanResult] = useState<NfcScanResult | null>(null);
   const [nfcListening, setNfcListening] = useState(false);
 
-  const handleTriggerNfc = useCallback(() => {
-    const res = simulateNfcScan();
-    setActiveScanResult(res);
+  // Trigger real NFC scan with user activation
+  const handleStartRealScan = useCallback(() => {
+    setActiveScanResult(null);
+    setNfcModalMode('listening');
     setNfcModalOpen(true);
   }, []);
 
-  // Web NFC Auto-Listener Hook (Active across entire application when supported)
+  // Trigger fallback simulation
+  const handleTriggerSimulation = useCallback(() => {
+    const res = simulateNfcScan();
+    setActiveScanResult(res);
+    setNfcModalMode('investigating');
+    setNfcModalOpen(true);
+  }, []);
+
+  // Background Web NFC passive listener (if permissions were already granted)
   useEffect(() => {
     if (!isWebNfcSupported()) {
       return;
@@ -47,37 +58,29 @@ function App() {
     let isMounted = true;
     let abortController = new AbortController();
 
-    const startListening = async () => {
+    const startBackgroundListening = async () => {
       try {
         const ndef = new NDEFReader();
         await ndef.scan({ signal: abortController.signal });
         
         if (!isMounted) return;
         setNfcListening(true);
-        console.log('[Web NFC] NDEFReader listening active.');
+        console.log('[Web NFC] Background NDEFReader listener active.');
 
         ndef.onreading = (event: NDEFReadingEvent) => {
-          console.log('[Web NFC] Card reading detected! Serial:', event.serialNumber);
+          console.log('[Web NFC] Card read event captured:', event);
           const result = processNdefMessage(event.message);
           setActiveScanResult(result);
-          setNfcModalOpen(true);
-        };
-
-        ndef.onreadingerror = () => {
-          console.warn('[Web NFC] Reading error occurred.');
-          setActiveScanResult({
-            success: false,
-            error: 'NFC card detected, but read error occurred. Hold card close and steady.',
-          });
+          setNfcModalMode('investigating');
           setNfcModalOpen(true);
         };
       } catch (err) {
-        console.info('[Web NFC] NFC scan notice:', err);
+        console.info('[Web NFC] Background listener requires gesture trigger (normal for Chrome Android):', err);
         if (isMounted) setNfcListening(false);
       }
     };
 
-    startListening();
+    startBackgroundListening();
 
     return () => {
       isMounted = false;
@@ -93,7 +96,12 @@ function App() {
   const renderPage = () => {
     switch (route) {
       case 'dashboard':
-        return <DashboardPage onTriggerNfc={handleTriggerNfc} />;
+        return (
+          <DashboardPage
+            onScanNfc={handleStartRealScan}
+            onSimulateNfc={handleTriggerSimulation}
+          />
+        );
       case 'cases':
         return openCase ? (
           <CaseDetailPage caseRecord={openCase} />
@@ -103,7 +111,12 @@ function App() {
       case 'ingestion':
         return <IngestionPage />;
       case 'investigation':
-        return <InvestigationPage onTriggerNfc={handleTriggerNfc} />;
+        return (
+          <InvestigationPage
+            onScanNfc={handleStartRealScan}
+            onSimulateNfc={handleTriggerSimulation}
+          />
+        );
       case 'network':
         return <NetworkPage />;
       case 'timeline':
@@ -119,7 +132,12 @@ function App() {
       case 'settings':
         return <SettingsPage />;
       default:
-        return <DashboardPage onTriggerNfc={handleTriggerNfc} />;
+        return (
+          <DashboardPage
+            onScanNfc={handleStartRealScan}
+            onSimulateNfc={handleTriggerSimulation}
+          />
+        );
     }
   };
 
@@ -135,7 +153,8 @@ function App() {
           onNavigate={handleNavigate}
           onSearch={(q) => setSearchQuery(q)}
           onExit={() => setEntered(false)}
-          onTriggerNfc={handleTriggerNfc}
+          onScanNfc={handleStartRealScan}
+          onSimulateNfc={handleTriggerSimulation}
           nfcActive={nfcListening}
         />
         <main className="flex-1">
@@ -143,12 +162,24 @@ function App() {
         </main>
       </div>
 
+      {/* Floating Mobile Quick NFC Scan Trigger */}
+      <div className="fixed bottom-5 right-5 z-40 md:hidden">
+        <button
+          onClick={handleStartRealScan}
+          className="flex items-center gap-2 px-4 py-3 rounded-full bg-cyan-500 hover:bg-cyan-400 text-ink-950 font-bold shadow-[0_0_20px_rgba(6,182,212,0.6)]"
+        >
+          <Radio className="w-5 h-5 animate-pulse" />
+          <span>Scan NFC</span>
+        </button>
+      </div>
+
       {/* Global NFC Investigation Modal & Cinematic Sequence */}
       <NfcInvestigationModal
         isOpen={nfcModalOpen}
         onClose={() => setNfcModalOpen(false)}
         initialScanResult={activeScanResult}
-        onTriggerSimulation={handleTriggerNfc}
+        mode={nfcModalMode}
+        onTriggerSimulation={handleTriggerSimulation}
       />
     </div>
   );

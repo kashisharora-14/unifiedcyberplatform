@@ -40,7 +40,13 @@ const KPI_DEFS: { key: keyof typeof KPIS; label: string; icon: LucideIcon; color
 
 import { Radio, Sparkles } from 'lucide-react';
 
-export function DashboardPage({ onTriggerNfc }: { onTriggerNfc?: () => void }) {
+export function DashboardPage({
+  onScanNfc,
+  onSimulateNfc,
+}: {
+  onScanNfc?: () => void;
+  onSimulateNfc?: () => void;
+}) {
   return (
     <div>
       <PageHeader
@@ -69,18 +75,27 @@ export function DashboardPage({ onTriggerNfc }: { onTriggerNfc?: () => void }) {
               Physical Metro Card (ID: MT-492817) Recovered at Kidnapping Scene
             </p>
             <p className="text-xs text-slatey-400 mt-0.5">
-              Tap physical NFC card on Android Chrome or simulate tap to initiate automatic criminal network identification.
+              Tap "Scan Physical NFC Card" on Android or "Simulate Tap" to run the 8-stage automated criminal identification sequence.
             </p>
           </div>
         </div>
 
-        <button
-          onClick={onTriggerNfc}
-          className="btn-primary bg-cyan-500 hover:bg-cyan-400 text-ink-950 font-bold px-5 py-2.5 shadow-[0_0_20px_rgba(6,182,212,0.4)] flex items-center gap-2 shrink-0 text-sm"
-        >
-          <Sparkles className="w-4 h-4" />
-          Simulate NFC Card Scan
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            onClick={onScanNfc}
+            className="btn-primary bg-cyan-500 hover:bg-cyan-400 text-ink-950 font-bold px-4 py-2 text-xs shadow-[0_0_20px_rgba(6,182,212,0.4)] flex items-center gap-2"
+          >
+            <Radio className="w-4 h-4" />
+            Scan Physical NFC Card
+          </button>
+          <button
+            onClick={onSimulateNfc}
+            className="btn-outline border-cyan-500/40 text-cyan-300 hover:bg-cyan-500/20 px-3.5 py-2 text-xs font-mono flex items-center gap-1.5"
+          >
+            <Zap className="w-3.5 h-3.5" />
+            Simulate Tap
+          </button>
+        </div>
       </div>
 
       {/* KPI cards */}
