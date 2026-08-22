@@ -169,7 +169,7 @@ export function InvestigatorPinAuthModal({
       ref={containerRef}
       className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 overflow-y-auto bg-ink-950/90 backdrop-blur-lg animate-fade-in text-slatey-100"
     >
-      <div className="relative w-full max-w-md bg-gradient-to-b from-[#0b122c] via-[#070b1a] to-[#04060f] border border-cyan-500/40 rounded-2xl shadow-[0_0_60px_rgba(6,182,212,0.2)] overflow-hidden">
+      <div className="investigator-pin-modal relative w-full max-w-md bg-gradient-to-b from-[#0b122c] via-[#070b1a] to-[#04060f] border border-cyan-500/40 rounded-2xl shadow-[0_0_60px_rgba(6,182,212,0.2)] overflow-hidden">
         
         {/* Terminal Header */}
         <div className="px-5 py-4 border-b border-cyan-500/20 bg-cyan-950/30 flex items-center justify-between">

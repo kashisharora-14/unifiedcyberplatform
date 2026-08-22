@@ -111,7 +111,7 @@ function AlertMapVisual() {
 }
 
 export function DashboardPage({ onScanNfc, onSimulateNfc, onSimulateInvestigatorNfc }: { onScanNfc?: () => void; onSimulateNfc?: () => void; onSimulateInvestigatorNfc?: () => void }) {
-  return <div className="space-y-3">
+  return <div className="dashboard-page space-y-3">
     <PageHeader title="Dashboard" subtitle="Welcome back, Sarah! Here’s what’s happening today." actions={<button className="btn-ghost hidden sm:flex items-center gap-2 text-xs"><CalendarDays className="w-4 h-4" /> Last 7 Days <ChevronDown className="w-3.5 h-3.5" /></button>} />
     {(onScanNfc || onSimulateNfc || onSimulateInvestigatorNfc) && <Card className="flex flex-wrap items-center justify-between gap-2 border-cyan-500/25 bg-cyan-950/20 p-3"><div><p className="text-[10px] font-mono uppercase tracking-wider text-cyan-300">Investigator quick access</p><p className="mt-1 text-xs text-slatey-400">Scan or simulate an NFC credential without leaving the dashboard.</p></div><div className="flex flex-wrap gap-2">{onScanNfc && <button onClick={onScanNfc} className="btn-outline border-cyan-500/40 px-2.5 py-1.5 text-[10px] text-cyan-300"><Radio className="h-3.5 w-3.5" /> Scan Evidence</button>}{onSimulateNfc && <button onClick={onSimulateNfc} className="btn-outline px-2.5 py-1.5 text-[10px]"><Radio className="h-3.5 w-3.5" /> Simulate Evidence</button>}{onSimulateInvestigatorNfc && <button onClick={onSimulateInvestigatorNfc} className="btn-primary px-2.5 py-1.5 text-[10px]"><KeyRound className="h-3.5 w-3.5" /> Investigator NFC</button>}</div></Card>}
     <div className="grid grid-cols-5 gap-2">{METRICS.map((metric) => <div key={metric.label} className="min-w-0"><DashboardMetric metric={metric} /></div>)}</div>
