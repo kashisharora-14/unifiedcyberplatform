@@ -38,7 +38,9 @@ const KPI_DEFS: { key: keyof typeof KPIS; label: string; icon: LucideIcon; color
   { key: 'dataSources', label: 'Data Sources', icon: Database, color: 'text-success-400', trend: 'All synced' },
 ];
 
-export function DashboardPage() {
+import { Radio, Sparkles } from 'lucide-react';
+
+export function DashboardPage({ onTriggerNfc }: { onTriggerNfc?: () => void }) {
   return (
     <div>
       <PageHeader
@@ -46,6 +48,40 @@ export function DashboardPage() {
         subtitle="Cross-domain correlation across telecom, banking and social media signals"
         actions={<DemoBanner />}
       />
+
+      {/* Hero Crime Scene NFC Quick Trigger */}
+      <div className="mb-6 p-4 rounded-xl bg-gradient-to-r from-cyan-950/60 via-[#0a152e] to-indigo-950/60 border border-cyan-500/40 shadow-[0_0_25px_rgba(6,182,212,0.15)] flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5">
+          <div className="relative w-11 h-11 rounded-xl bg-cyan-500/10 border border-cyan-400/40 flex items-center justify-center text-cyan-300 shadow-[0_0_15px_rgba(6,182,212,0.3)] shrink-0">
+            <Radio className="w-6 h-6 animate-pulse" />
+            <span className="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-cyan-400 animate-ping" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-mono font-bold text-cyan-300 uppercase tracking-widest">
+                CRIME SCENE EVIDENCE ACQUIRED
+              </span>
+              <span className="text-[10px] bg-red-500/20 text-red-300 border border-red-500/30 px-2 py-0.5 rounded font-mono">
+                KIDNAPPING CASE
+              </span>
+            </div>
+            <p className="text-sm font-semibold text-slatey-100 mt-0.5">
+              Physical Metro Card (ID: MT-492817) Recovered at Kidnapping Scene
+            </p>
+            <p className="text-xs text-slatey-400 mt-0.5">
+              Tap physical NFC card on Android Chrome or simulate tap to initiate automatic criminal network identification.
+            </p>
+          </div>
+        </div>
+
+        <button
+          onClick={onTriggerNfc}
+          className="btn-primary bg-cyan-500 hover:bg-cyan-400 text-ink-950 font-bold px-5 py-2.5 shadow-[0_0_20px_rgba(6,182,212,0.4)] flex items-center gap-2 shrink-0 text-sm"
+        >
+          <Sparkles className="w-4 h-4" />
+          Simulate NFC Card Scan
+        </button>
+      </div>
 
       {/* KPI cards */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mb-6">

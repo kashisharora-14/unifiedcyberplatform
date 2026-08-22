@@ -68,7 +68,7 @@ const ENTITY_SUMMARY: { type: EntityType; icon: LucideIcon; count: number }[] = 
   { type: 'social', icon: AtSign, count: 3 },
 ];
 
-export function InvestigationPage() {
+export function InvestigationPage({ onTriggerNfc }: { onTriggerNfc?: () => void }) {
   const [tab, setTab] = useState<Tab>('Overview');
   const [selectedEntity, setSelectedEntity] = useState<Entity | null>(null);
   const [networkFilter, setNetworkFilter] = useState<EntityType[]>([]);
@@ -77,8 +77,8 @@ export function InvestigationPage() {
   return (
     <div>
       <PageHeader
-        title="Case #0241 — Cyber Fraud Investigation"
-        subtitle="Cross-domain correlation across telecom, banking and social signals"
+        title="Case #0241 — Kidnapping & Cyber Fraud Investigation"
+        subtitle="Physical NFC Evidence & Cross-domain correlation across telecom, banking and social signals"
         actions={
           <div className="flex items-center gap-2">
             <DemoBanner />
@@ -105,6 +105,35 @@ export function InvestigationPage() {
       {/* OVERVIEW */}
       {tab === 'Overview' && (
         <div className="space-y-4">
+          {/* Crime Scene Evidence Hero Callout */}
+          <div className="p-4 rounded-xl bg-gradient-to-r from-cyan-950/50 via-[#070e24] to-red-950/40 border border-cyan-500/40 shadow-[0_0_20px_rgba(6,182,212,0.12)] flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5">
+              <div className="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-400/40 flex items-center justify-center text-cyan-300 shadow-[0_0_12px_rgba(6,182,212,0.3)] shrink-0">
+                <Radio className="w-5 h-5 animate-pulse" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-mono font-bold text-cyan-400 uppercase tracking-wider">
+                    CRIME SCENE EVIDENCE // NFC PROP
+                  </span>
+                  <span className="text-[10px] bg-red-500/20 text-red-300 border border-red-500/30 px-2 py-0.5 rounded font-mono font-semibold">
+                    METRO CARD: MT-492817
+                  </span>
+                </div>
+                <p className="text-xs text-slatey-300 mt-1">
+                  Card left at kidnapping scene. Tap against Android device or click to execute the 8-stage automated criminal identification pipeline.
+                </p>
+              </div>
+            </div>
+            <button
+              onClick={onTriggerNfc}
+              className="btn-primary bg-cyan-500 hover:bg-cyan-400 text-ink-950 font-bold px-4 py-2 text-xs flex items-center gap-2 shrink-0 shadow-[0_0_15px_rgba(6,182,212,0.4)]"
+            >
+              <Radio className="w-3.5 h-3.5" />
+              Simulate NFC Card Scan
+            </button>
+          </div>
+
           {/* Entity summary */}
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
             {ENTITY_SUMMARY.map((e) => {
