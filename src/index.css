@@ -1,0 +1,177 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-ink-950 text-slatey-200 font-sans antialiased;
+    font-feature-settings: 'cv11', 'ss01';
+    background-image: radial-gradient(circle at 78% 8%, rgba(113, 54, 178, .22), transparent 32%), radial-gradient(circle at 8% 68%, rgba(43, 73, 196, .14), transparent 34%), linear-gradient(135deg, #070719 0%, #0a0920 48%, #11103b 100%);
+    background-attachment: fixed;
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #243352 transparent;
+  }
+  *::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  *::-webkit-scrollbar-thumb {
+    background: #243352;
+    border-radius: 4px;
+  }
+  *::-webkit-scrollbar-thumb:hover {
+    background: #2e4068;
+  }
+}
+
+@layer components {
+  .card {
+    @apply bg-ink-850 border border-ink-700/60 rounded-xl shadow-card;
+  }
+  .card-hover {
+    @apply transition-all duration-200;
+  }
+  .card-hover:hover {
+    @apply border-brand-500/40 shadow-card-hover;
+  }
+  .btn {
+    @apply inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+  .btn-primary {
+    @apply btn bg-brand-500 text-white shadow-[0_1px_0_rgba(255,255,255,0.15)_inset,0_1px_4px_rgba(0,0,0,0.3)];
+  }
+  .btn-primary:hover {
+    @apply bg-brand-400;
+  }
+  .btn-ghost {
+    @apply btn text-slatey-300;
+  }
+  .btn-ghost:hover {
+    @apply bg-ink-700/60 text-slatey-100;
+  }
+  .btn-outline {
+    @apply btn border border-ink-600 text-slatey-200;
+  }
+  .btn-outline:hover {
+    @apply border-brand-500/50 bg-ink-700/40;
+  }
+  .input {
+    @apply bg-ink-800 border border-ink-600 rounded-lg px-3 py-2 text-sm text-slatey-100 placeholder-slatey-500 focus:outline-none focus:border-brand-500/60 focus:ring-1 focus:ring-brand-500/30 transition-colors;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-medium;
+  }
+  .tab-active {
+    @apply text-brand-300 border-brand-400 bg-brand-500/10;
+  }
+  .tab-idle {
+    @apply text-slatey-400 border-transparent;
+  }
+  .tab-idle:hover {
+    @apply text-slatey-200 bg-ink-700/40;
+  }
+  .grid-bg {
+    background-image:
+      linear-gradient(rgba(145, 119, 255, 0.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(145, 119, 255, 0.045) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+  .card { background: linear-gradient(145deg, rgba(25, 20, 62, .78), rgba(11, 10, 32, .82)); border-color: rgba(143, 119, 255, .18); backdrop-filter: blur(14px); }
+  .input { background-color: rgba(18, 15, 48, .78); border-color: rgba(143, 119, 255, .22); }
+
+  .network-core-glow {
+    animation: core-breathe 4s ease-in-out infinite;
+    transform-origin: 50% 50%;
+  }
+  .network-orbit { transform-origin: center; animation: orbit-spin 5s linear infinite; }
+  .network-risk-pulse { animation: risk-pulse 2.4s ease-out infinite; }
+  .map-signal-ring { transform-box: fill-box; transform-origin: center; animation: signal-ring 2.8s ease-out infinite; }
+  .map-route { stroke-dasharray: 1.5 1; animation: route-flow 3s linear infinite; }
+  .map-heat { transform-box: fill-box; transform-origin: center; animation: heat-breathe 3.5s ease-in-out infinite; }
+  .leaflet-map-shell { height: 100%; width: 100%; background: #0a1220; }
+  .leaflet-container { height: 100%; width: 100%; font-family: Inter, sans-serif; background: #0a1220; }
+  .leaflet-control-zoom a { background: #101b2d !important; color: #c7d2e4 !important; border-color: #243352 !important; }
+  .leaflet-control-attribution { background: rgba(7, 14, 25, .78) !important; color: #7283a1 !important; }
+  .leaflet-control-attribution a { color: #8eabdf !important; }
+  .leaflet-route-flow { animation: leaflet-route-flow 2.5s linear infinite; }
+  .leaflet-pulse-ring { animation: leaflet-pulse-ring 2.3s ease-out infinite; }
+  .leaflet-heat-zone, .leaflet-hot-core { animation: leaflet-heat 3.5s ease-in-out infinite; }
+  .globe-halo { animation: globe-halo 4s ease-in-out infinite; transform-origin: center; }
+  .globe-latitude { animation: globe-rotate 18s linear infinite; transform-origin: 50% 50%; }
+  .globe-arc { animation: globe-dash 2.8s linear infinite; }
+  .globe-dot { animation: globe-flicker 2.2s ease-in-out infinite; }
+  .globe-core { animation: globe-core 1.8s ease-in-out infinite; transform-origin: center; }
+  .globe-stars { background-image: radial-gradient(rgba(130,170,255,.55) .6px, transparent .7px); background-size: 17px 17px; opacity: .22; animation: star-drift 12s linear infinite; }
+  .globe-vignette { display: none; }
+  .landing-globe { border: 0 !important; box-shadow: none !important; }
+  .landing-globe canvas { display: block; max-width: 100%; }
+  .landing-cosmic { background: radial-gradient(ellipse at 78% 38%, rgba(26, 101, 255, .4), transparent 32%), radial-gradient(ellipse at 68% 70%, rgba(98, 36, 235, .23), transparent 30%), radial-gradient(ellipse at 15% 56%, rgba(190, 32, 168, .2), transparent 30%), linear-gradient(90deg, #08091d 0%, #070b25 38%, #07143a 72%, #061c52 100%); }
+  .landing-cosmic::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .42; background-image: radial-gradient(rgba(190, 212, 255, .9) .65px, transparent .85px), radial-gradient(rgba(243, 129, 255, .8) .55px, transparent .8px), radial-gradient(rgba(112, 166, 255, .55) .45px, transparent .7px); background-size: 61px 61px, 97px 97px, 137px 137px; background-position: 0 0, 22px 31px, 41px 12px; mask-image: linear-gradient(to bottom, black 4%, transparent 96%); }
+  .landing-cosmic::after { content: ''; position: absolute; inset: -20%; pointer-events: none; opacity: .5; background: radial-gradient(ellipse at 22% 54%, rgba(235, 55, 181, .22), transparent 27%), radial-gradient(ellipse at 78% 38%, rgba(44, 125, 255, .3), transparent 32%), conic-gradient(from 210deg at 48% 50%, transparent 0deg, rgba(183, 49, 195, .14) 45deg, transparent 112deg, rgba(37, 105, 255, .18) 195deg, transparent 260deg); background-size: 145% 145%; filter: blur(42px); animation: galaxy-drift 18s ease-in-out infinite alternate, galaxy-color-flow 24s ease-in-out infinite; }
+  .landing-cosmic > .max-w-7xl { z-index: 1; }
+  .hero-highlight { background: linear-gradient(90deg, #83f4ff 0%, #6ba7ff 46%, #c784ff 100%); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: 0 0 28px rgba(100, 170, 255, .22); }
+  .landing-page section { border-color: rgba(104, 92, 204, .18) !important; }
+  .landing-page .card { border-radius: 1.1rem; background: linear-gradient(145deg, rgba(24, 20, 65, .7), rgba(7, 9, 28, .76)); border-color: rgba(126, 111, 235, .2); box-shadow: 0 18px 50px rgba(0, 0, 0, .16), inset 0 1px rgba(255, 255, 255, .035); }
+  .landing-page .card-hover:hover { border-color: rgba(112, 190, 255, .48); box-shadow: 0 18px 52px rgba(50, 69, 190, .2), 0 0 24px rgba(114, 74, 255, .12); }
+  .landing-page section > div > div > h2 { text-shadow: 0 0 24px rgba(103, 119, 255, .12); }
+  .landing-page section > div > div > p:first-child { color: #7de9ff; }
+  .landing-page .btn-outline { border-color: rgba(118, 112, 226, .42); color: #b8b8e8; background: rgba(40, 31, 100, .18); }
+  .landing-page .btn-outline:hover { border-color: rgba(108, 214, 255, .58); background: rgba(63, 97, 184, .16); color: #d9f6ff; }
+  .landing-page footer { background: linear-gradient(180deg, transparent, rgba(7, 5, 24, .4)); }
+  @media (max-width: 1279px) {
+    .landing-globe { max-width: 650px; height: 470px; }
+    .landing-globe canvas { width: 100% !important; height: auto !important; }
+  }
+  @media (max-width: 767px) {
+    .landing-page { width: 100%; max-width: 100vw; overflow-x: hidden; }
+    .landing-page .landing-cosmic { padding-top: 7rem; }
+    .landing-globe { width: calc(100vw - 2rem) !important; height: 350px; max-width: calc(100vw - 2rem) !important; margin: 1rem auto 0; }
+    .landing-globe > div { width: 100% !important; max-width: 100% !important; }
+    .landing-globe canvas { display: block !important; width: 100% !important; max-width: 100% !important; height: auto !important; }
+    .landing-globe .absolute { max-width: calc(100% - 1rem); }
+    .landing-page h1 { font-size: clamp(2.25rem, 10vw, 3.5rem); }
+    .landing-page section { padding-left: 1rem; padding-right: 1rem; }
+    .landing-page .card { border-radius: .9rem; }
+  }
+  @media (max-width: 480px) {
+    .landing-globe { height: 285px; }
+    .landing-globe .absolute.top-20 { display: none; }
+    .landing-globe .absolute.bottom-8 { left: .5rem; right: .5rem; bottom: .5rem; font-size: 8px; }
+    .landing-page .btn-primary, .landing-page .btn-outline { width: 100%; justify-content: center; }
+    .landing-page .stats { gap: .75rem; }
+  }
+}
+
+@keyframes core-breathe { 0%, 100% { opacity: .35; transform: scale(.9); } 50% { opacity: .75; transform: scale(1.08); } }
+@keyframes orbit-spin { to { transform: rotate(360deg); } }
+@keyframes risk-pulse { 0% { opacity: .45; transform: scale(.85); } 70%, 100% { opacity: 0; transform: scale(1.8); } }
+@keyframes signal-ring { 0% { opacity: .7; transform: scale(.5); } 80%, 100% { opacity: 0; transform: scale(1.5); } }
+@keyframes route-flow { to { stroke-dashoffset: -12; } }
+@keyframes heat-breathe { 0%, 100% { opacity: .65; transform: scale(.94); } 50% { opacity: 1; transform: scale(1.05); } }
+@keyframes leaflet-route-flow { to { stroke-dashoffset: -34px; } }
+@keyframes leaflet-pulse-ring { 0% { opacity: .55; } 75%, 100% { opacity: 0; } }
+@keyframes leaflet-heat { 0%, 100% { opacity: .75; } 50% { opacity: 1; } }
+@keyframes globe-halo { 0%, 100% { opacity: .55; transform: scale(.94); } 50% { opacity: 1; transform: scale(1.05); } }
+@keyframes globe-rotate { to { transform: rotateY(360deg); } }
+@keyframes globe-dash { to { stroke-dashoffset: -18; } }
+@keyframes globe-flicker { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
+@keyframes globe-core { 0%, 100% { opacity: .65; transform: scale(.8); } 50% { opacity: 1; transform: scale(1.3); } }
+@keyframes star-drift { to { background-position: 34px 17px; } }
+@keyframes galaxy-drift { 0% { transform: rotate(-3deg) scale(1); opacity: .28; } 100% { transform: rotate(5deg) scale(1.08); opacity: .55; } }
+@keyframes galaxy-color-flow { 0%, 100% { background-position: 0% 50%; filter: blur(42px) hue-rotate(0deg); } 50% { background-position: 100% 45%; filter: blur(48px) hue-rotate(14deg); } }
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+}
