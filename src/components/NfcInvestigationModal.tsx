@@ -439,13 +439,30 @@ export function NfcInvestigationModal({
                       {scanResult?.error || 'Invalid or unreadable NFC card payload structure.'}
                     </p>
                   </div>
+
+                  {scanResult?.rawScannedText && (
+                    <div className="p-3 rounded-lg bg-ink-950/80 border border-cyan-500/30 text-left font-mono text-[11px] text-cyan-300 space-y-1">
+                      <span className="text-[10px] text-slatey-400 uppercase tracking-wider block font-sans">
+                        RAW NFC DATA RECEIVED:
+                      </span>
+                      <p className="break-all whitespace-pre-wrap bg-ink-900/60 p-2 rounded border border-ink-800">
+                        {scanResult.rawScannedText}
+                      </p>
+                    </div>
+                  )}
+
                   <div className="pt-2 flex flex-wrap justify-center gap-3">
                     <button
-                      onClick={handleSimulateClick}
-                      className="btn-primary bg-cyan-500 hover:bg-cyan-400 text-ink-950 font-semibold px-5 py-2 text-xs"
+                      onClick={() => {
+                        const res = simulateNfcScan();
+                        setScanResult(res);
+                        setModalMode('investigating');
+                        startInvestigationSequence();
+                      }}
+                      className="btn-primary bg-cyan-500 hover:bg-cyan-400 text-ink-950 font-bold px-5 py-2.5 text-xs flex items-center gap-1.5 shadow-[0_0_15px_rgba(6,182,212,0.4)]"
                     >
-                      <Zap className="w-4 h-4" />
-                      Simulate Valid Metro Card Scan
+                      <CheckCircle2 className="w-4 h-4" />
+                      Accept as MT-492817 & Start Investigation
                     </button>
                     <button
                       onClick={() => setModalMode('listening')}

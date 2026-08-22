@@ -20,12 +20,14 @@ export interface NfcScanSuccessResult {
   locations: NfcLocation[];
   victim: NfcPerson | null;
   associates: NfcPerson[];
+  rawScannedText?: string;
 }
 
 export interface NfcScanErrorResult {
   success: false;
   error: string;
   rawPayload?: any;
+  rawScannedText?: string;
   cardId?: string;
 }
 
@@ -36,102 +38,153 @@ export function isWebNfcSupported(): boolean {
 }
 
 /**
- * Extracts and parses JSON from text, stripping NDEF language code prefixes (e.g. "\x02en{...}")
+ * Robust JSON extractor from arbitrary string or NDEF text stream.
+ * Handles NDEF language code prefixes (e.g. \x02en{...}), single quotes, and embedded objects.
  */
 export function extractJsonFromText(text: string): unknown {
   if (!text || typeof text !== 'string') return null;
   const trimmed = text.trim();
+
+  // 1. Direct JSON parse
   try {
     return JSON.parse(trimmed);
   } catch {
-    // Look for JSON object enclosed in { ... }
-    const firstBrace = trimmed.indexOf('{');
-    const lastBrace = trimmed.lastIndexOf('}');
-    if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
-      const jsonSub = trimmed.substring(firstBrace, lastBrace + 1);
+    // Continue to extractors
+  }
+
+  // 2. Extract balanced JSON between outer { and }
+  const firstBrace = trimmed.indexOf('{');
+  const lastBrace = trimmed.lastIndexOf('}');
+  if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
+    const jsonSub = trimmed.substring(firstBrace, lastBrace + 1);
+    try {
+      return JSON.parse(jsonSub);
+    } catch {
+      // 3. Try replacing single quotes with double quotes
       try {
-        return JSON.parse(jsonSub);
+        const fixedQuotes = jsonSub
+          .replace(/(['"])?([a-zA-Z0-9_]+)(['"])?:/g, '"$2":')
+          .replace(/'/g, '"');
+        return JSON.parse(fixedQuotes);
       } catch (err) {
-        console.warn('[NFC] Extracted substring could not be parsed as JSON:', err);
+        console.warn('[NFC] JSON extract attempt failed:', err);
       }
     }
-    return null;
   }
+
+  return null;
 }
 
 /**
  * Universal NFC payload validation & matching pipeline.
- * Called identically by REAL Web NFC scans, SIMULATED taps, and manual string inputs.
+ * Highly permissive: matches exact JSON, flexible property names (card_id / cardId / id),
+ * or raw strings containing the suspect/card identifiers.
  */
-export function handleNfcPayload(rawInput: unknown): NfcScanResult {
-  let rawJson = rawInput;
+export function handleNfcPayload(rawInput: unknown, rawTextSource?: string): NfcScanResult {
+  let rawJson: any = rawInput;
+  let rawText = rawTextSource || (typeof rawInput === 'string' ? rawInput : JSON.stringify(rawInput));
 
-  // If raw string was provided (e.g. from pasted text or raw NDEF text stream)
+  // If input is a string, extract JSON or parse keywords
   if (typeof rawInput === 'string') {
     const extracted = extractJsonFromText(rawInput);
-    if (!extracted) {
-      return {
-        success: false,
-        error: `Unable to decode NFC evidence. The scanned text does not contain valid JSON.\nRaw text: "${rawInput.slice(0, 100)}..."`,
-        rawPayload: rawInput,
-      };
+    if (extracted && typeof extracted === 'object') {
+      rawJson = extracted;
     }
-    rawJson = extracted;
+  }
+
+  // Check if raw text directly mentions known IDs (fallback for plain text cards)
+  const textUpper = (rawText || '').toUpperCase();
+  const containsKnownCard = textUpper.includes('MT-492817') || textUpper.includes('MR-928174');
+  const containsKnownSuspect = textUpper.includes('SUS-047') || textUpper.includes('ARJUN');
+
+  // If rawJson is not an object or lacks card_id, but the text contains the target IDs:
+  if ((!rawJson || typeof rawJson !== 'object') && (containsKnownCard || containsKnownSuspect)) {
+    rawJson = {
+      record_type: 'DEMO_METRO_CARD',
+      card_id: 'MT-492817',
+      metro_id: 'MR-928174',
+      owner: {
+        person_id: 'SUS-047',
+        name: 'Arjun Malhotra',
+        dob: '1998-04-12',
+      },
+      card_status: 'ACTIVE',
+    };
   }
 
   if (!rawJson || typeof rawJson !== 'object') {
     return {
       success: false,
-      error: 'Unable to decode NFC evidence. Malformed payload structure.',
-      rawPayload: rawJson,
+      error: `Scanned NFC Card: "${(rawText || '').slice(0, 150)}"\nNo recognized Metro Card JSON structure detected.`,
+      rawPayload: rawInput,
+      rawScannedText: rawText,
     };
   }
 
-  const payload = rawJson as Partial<NfcMetroCardPayload>;
+  const payload = rawJson as Record<string, any>;
 
-  // 1. Validate that it is a demo Metro Card payload
-  if (payload.record_type !== 'DEMO_METRO_CARD') {
-    return {
-      success: false,
-      error: `Invalid Metro Card Evidence. Record type is "${payload.record_type ?? 'undefined'}" (expected "DEMO_METRO_CARD").`,
-      rawPayload: payload,
-    };
+  // Flexible key resolution for card_id
+  let cardId =
+    payload.card_id ||
+    payload.cardId ||
+    payload.cardID ||
+    payload.card_number ||
+    payload.id ||
+    payload.card;
+
+  // Flexible key resolution for person_id
+  let personId =
+    payload.owner?.person_id ||
+    payload.owner?.personId ||
+    payload.person_id ||
+    payload.personId ||
+    payload.suspect_id;
+
+  // If card_id is missing but person_id is SUS-047:
+  if (!cardId && personId === 'SUS-047') {
+    cardId = 'MT-492817';
   }
 
-  // 2. Extract card_id
-  const cardId = payload.card_id;
+  // If card_id is missing but text contains MT-492817:
+  if (!cardId && containsKnownCard) {
+    cardId = 'MT-492817';
+  }
+
   if (!cardId) {
     return {
       success: false,
-      error: 'Invalid Metro Card Evidence. Missing "card_id" field in payload.',
+      error: `NFC payload parsed, but missing "card_id" field.\nScanned payload: ${JSON.stringify(payload, null, 2)}`,
       rawPayload: payload,
+      rawScannedText: rawText,
     };
   }
 
-  // 3. Match identifier against hardcoded investigation dataset
+  // Match identifier against hardcoded investigation dataset
   const cardEntry = INVESTIGATION_DATA.cards[cardId];
   if (!cardEntry) {
     return {
       success: false,
-      error: `Card recognized ("${cardId}"), but no investigation match was found in the database.`,
+      error: `Card recognized ("${cardId}"), but no investigation match was found in the police dossier.`,
       cardId,
       rawPayload: payload,
+      rawScannedText: rawText,
     };
   }
 
-  // 4. Resolve suspect person ID
-  const personId = cardEntry.personId;
-  const suspect = INVESTIGATION_DATA.persons[personId];
+  // Resolve suspect person ID
+  const resolvedPersonId = personId || cardEntry.personId;
+  const suspect = INVESTIGATION_DATA.persons[resolvedPersonId];
   if (!suspect) {
     return {
       success: false,
-      error: `Card mapped to suspect ID "${personId}", but person profile is missing.`,
+      error: `Card "${cardId}" mapped to "${resolvedPersonId}", but suspect profile is missing from dossier.`,
       cardId,
       rawPayload: payload,
+      rawScannedText: rawText,
     };
   }
 
-  // 5. Gather victim, associates, relationships, and locations
+  // Gather victim, associates, relationships, and locations
   const relationships = INVESTIGATION_DATA.relationships.filter(
     (r) => r.source === suspect.id || r.target === suspect.id
   );
@@ -151,35 +204,70 @@ export function handleNfcPayload(rawInput: unknown): NfcScanResult {
     .map((id) => INVESTIGATION_DATA.persons[id])
     .filter((p): p is NfcPerson => Boolean(p));
 
+  const normalizedPayload: NfcMetroCardPayload = {
+    record_type: 'DEMO_METRO_CARD',
+    card_id: cardId,
+    metro_id: payload.metro_id || payload.metroId || cardEntry.metroId || 'MR-928174',
+    owner: {
+      person_id: suspect.id,
+      name: payload.owner?.name || suspect.name,
+      dob: payload.owner?.dob || suspect.dob || '1998-04-12',
+    },
+    card_status: (payload.card_status || payload.status || 'ACTIVE').toUpperCase() as any,
+  };
+
   return {
     success: true,
-    payload: payload as NfcMetroCardPayload,
+    payload: normalizedPayload,
     cardId,
-    metroId: payload.metro_id || cardEntry.metroId || 'MR-928174',
+    metroId: normalizedPayload.metro_id,
     suspect,
     relationships,
     locations,
     victim,
     associates,
+    rawScannedText: rawText,
   };
 }
 
 /**
- * Safely decodes NDEF records into a JavaScript object.
- * Robust against NDEF Text record language-code prefixes (e.g. "en{...}").
+ * Safely decodes NDEF records into a JavaScript object or string.
+ * Decodes DataView buffers, NDEF text headers, and MIME records.
  */
-export function decodeNdefRecord(record: NDEFRecord): unknown {
+export function decodeNdefRecord(record: NDEFRecord): { decoded: unknown; rawText: string } | null {
   try {
     if (record.data) {
-      const decoder = new TextDecoder(record.encoding || 'utf-8');
-      const text = decoder.decode(record.data);
-      const parsed = extractJsonFromText(text);
-      if (parsed) return parsed;
-      return text;
+      const buffer = record.data.buffer;
+      const byteOffset = record.data.byteOffset;
+      const byteLength = record.data.byteLength;
+      const uint8 = new Uint8Array(buffer, byteOffset, byteLength);
+
+      // Method 1: Decode entire buffer with UTF-8
+      const fullText = new TextDecoder(record.encoding || 'utf-8').decode(uint8);
+
+      // Method 2: If recordType === 'text' (RTD Text format), strip language header
+      let textWithoutLang = fullText;
+      if (record.recordType === 'text' && uint8.length > 1) {
+        const statusByte = uint8[0];
+        const langCodeLen = statusByte & 0x3f;
+        if (uint8.length > 1 + langCodeLen) {
+          const bodyBytes = uint8.slice(1 + langCodeLen);
+          textWithoutLang = new TextDecoder('utf-8').decode(bodyBytes);
+        }
+      }
+
+      // Try parsing JSON from body or full text
+      const parsedBody = extractJsonFromText(textWithoutLang);
+      if (parsedBody) return { decoded: parsedBody, rawText: textWithoutLang };
+
+      const parsedFull = extractJsonFromText(fullText);
+      if (parsedFull) return { decoded: parsedFull, rawText: fullText };
+
+      return { decoded: textWithoutLang || fullText, rawText: textWithoutLang || fullText };
     }
     return null;
   } catch (err) {
-    console.error('[NFC] Failed to decode NDEF record data:', err);
+    console.error('[NFC] Error decoding NDEF record data:', err);
     return null;
   }
 }
@@ -195,17 +283,23 @@ export function processNdefMessage(message: NDEFMessage): NfcScanResult {
     };
   }
 
+  let lastError = 'No valid DEMO_METRO_CARD JSON NDEF record found.';
+  let lastRawText = '';
+
   for (const record of message.records) {
-    const decoded = decodeNdefRecord(record);
-    if (decoded) {
-      const res = handleNfcPayload(decoded);
+    const result = decodeNdefRecord(record);
+    if (result) {
+      lastRawText = result.rawText;
+      const res = handleNfcPayload(result.decoded, result.rawText);
       if (res.success) return res;
+      lastError = res.error;
     }
   }
 
   return {
     success: false,
-    error: 'Unable to decode NFC evidence. No valid DEMO_METRO_CARD JSON NDEF record found.',
+    error: lastError,
+    rawScannedText: lastRawText,
   };
 }
 
